@@ -10,9 +10,8 @@ const { hideNav = false } = Astro.props;
 const pathname = Astro.url.pathname.replace(/\/+$/, '') || '/';
 const isHome = pathname === '/';
 
-// The About/Project sections only exist on the home page, so on any other
-// page those links need to point back to it. (#repo is the footer, which
-// every page includes, so it stays a plain in-page anchor.)
+// The About, Experience, and Projects sections only exist on the home page,
+// so on any other page those links need to point back to it.
 const homeAnchor = (hash: string) => (isHome ? hash : `/${hash}`);
 
 // Highlight a page link when we're on it or on any page beneath it
@@ -27,9 +26,8 @@ const isCurrent = (href: string) =>
 // below). The logo and login button are never dropped.
 const navItems = [
 	{ label: 'About', href: homeAnchor('#about'), always: false, priority: 2 },
-	{ label: 'Project 1', href: homeAnchor('#project1'), always: false, priority: 3 },
-	{ label: 'Project 2', href: homeAnchor('#project2'), always: false, priority: 4 },
-	{ label: 'Repository', href: '#repo', always: false, priority: 5 },
+	{ label: 'Experience', href: homeAnchor('#experience'), always: false, priority: 4 },
+	{ label: 'Projects', href: homeAnchor('#projects'), always: false, priority: 3 },
 	{ label: 'Reviews', href: '/reviews', always: true, priority: 1 },
 ];
 ---
@@ -268,9 +266,9 @@ const navItems = [
 		}
 	}
 
-	/* Portrait (phones): there is only room for the "always" links, so Reviews
-	   stays between the logo and the login button and the rest are hidden. */
-	@media (orientation: portrait) {
+	/* Phones: keep only the "always" links (Reviews) between the logo and login button
+	   so the bar stays uncluttered; wider portrait tablets keep the full nav. */
+	@media (max-width: 640px) {
 		.site-header__nav-item:not(.site-header__nav-item--always) {
 			display: none;
 		}

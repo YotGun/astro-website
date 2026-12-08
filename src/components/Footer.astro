@@ -1,4 +1,4 @@
-<footer class="site-footer" id="repo">
+<footer class="site-footer">
 	<div class="site-footer__inner" data-reveal="fade">
 		<div class="site-footer__rule" aria-hidden="true"></div>
 		<a
@@ -20,7 +20,7 @@
 		display: flex;
 		justify-content: center;
 		align-items: center;
-		padding-bottom: 5vw;
+		padding-bottom: clamp(2.25rem, 5vw, 4.5rem);
 	}
 
 	.site-footer__inner {
@@ -31,7 +31,7 @@
 	}
 
 	.site-footer__rule {
-		margin-bottom: 5vw;
+		margin-bottom: clamp(2rem, 5vw, 4.5rem);
 		width: 90vw;
 		height: 1px;
 		background: rgba(255, 255, 255, 0.18);

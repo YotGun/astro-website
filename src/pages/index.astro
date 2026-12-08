@@ -1,7 +1,11 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import Footer from '../components/Footer.astro';
+import ProjectShowcase from '../components/ProjectShowcase.astro';
+import WorkHistory from '../components/WorkHistory.astro';
 import { SITE_TITLE, SITE_DESCRIPTION } from '../consts';
+import { jobs } from '../data/experience';
+import { projects } from '../data/projects';
 ---
 
 <Layout title={SITE_TITLE} description={SITE_DESCRIPTION}>
@@ -52,32 +56,8 @@ import { SITE_TITLE, SITE_DESCRIPTION } from '../consts';
 				<img class="fx-lift" src="/images/jojizoom.jpeg" alt="" width="960" height="720" />
 			</figure>
 		</section>
-		<section id="project1" class="content-section content-section--right">
-			<div class="content-section__copy" data-reveal="fade">
-				<h2>Project 1 - Personal Vault</h2>
-				<p>One of my personal projects is a private, webapp (the login button in the top right corner) that I built to write and store my notes, files, images, and lecture videos in one place. Before this, I relied on Obsidian but syncing them across devices was a pain if I did not want to pay a subscription fee. Building this on the web meant that I can always have my notes ready whether I'm on macOS or Windows.</p>
-				<p>The application is built with Astro and Cloudflare Workers, with Cloudflare D1 used for storing notes and R2 used for file storage. The webapp is actually very simple, anyone can basically clone the repo without much tinkering since Cloudflare Access handles the privacy stuff. All you need is your own domain and the Cloudflare free tier is completely sufficient for individual work. I was initially planning on making it publicly accessible but the amount of worker calls would've ended up costing me money.</p>
-				<p>To be completely honest, I'm not a very creative person in terms of UI work so I let Cursor polish the front end to make it look pretty lol.</p>
-			</div>
-			<figure class="content-section__media" data-reveal>
-				<video class="fx-lift" src="/videos/appdemo.mp4" width="1920" height="1080" autoplay muted loop playsinline>
-					Your browser does not support the video tag.
-				</video>
-			</figure>
-		</section>
-		<section id="project2" class="content-section">
-			<div class="content-section__copy" data-reveal="fade">
-				<h2>Project 2 - Evently</h2>
-				<p>Evently is a group project we worked on to develop an Android app for managing events through a lottery-based registration system. The idea was to solve a common problem with popular events when more people want to attend than there are available spots. My team consisted of 6 people and I mainly worked on the event functionality, like creating or signing up for events, drawing winners, etc.</p>
-				<p>The application was developed for Android using Java and Material Design, with Firebase used for authentication and backend functionality. The project implemented features such as Google Sign-In (which was extremely buggy for some reason), Google Maps integration, QR-code-based event access, and Firebase Cloud Functions.</p>
-				<p>This project was definitely a fun one since the TA acted as the client and we had to fulfill their expectations. Our project was also praised as being the most technical and feature complete, with us going the extra mile to make sure everything needs proper authentication.</p>
-			</div>
-			<figure class="content-section__media" data-reveal>
-				<video class="fx-lift" src="/videos/eventlydemo.mp4" width="1280" height="720" autoplay muted loop playsinline>
-					Your browser does not support the video tag.
-				</video>
-			</figure>
-		</section>
+		<WorkHistory jobs={jobs} />
+		<ProjectShowcase projects={projects} />
 		<Footer />
 	</div>
 </Layout>
@@ -307,7 +287,7 @@ import { SITE_TITLE, SITE_DESCRIPTION } from '../consts';
 			linear-gradient(180deg, #16101c 0%, #101614 38%, #161014 72%, #120e18 88%, #120e18 100%);
 	}
 
-	/* ---------- Content sections ---------- */
+	/* ---------- About section ---------- */
 
 	.content-section {
 		display: flex;
@@ -317,10 +297,6 @@ import { SITE_TITLE, SITE_DESCRIPTION } from '../consts';
 		min-height: 100dvh;
 		scroll-margin-top: 4rem;
 		padding: clamp(5rem, 8vh, 6.5rem) clamp(1.25rem, 5vw, 4.5rem);
-	}
-
-	.content-section--right {
-		flex-direction: row-reverse;
 	}
 
 	.content-section__copy {
@@ -340,8 +316,7 @@ import { SITE_TITLE, SITE_DESCRIPTION } from '../consts';
 		min-width: 0;
 	}
 
-	.content-section__media img,
-	.content-section__media video {
+	.content-section__media img {
 		display: block;
 		width: auto;
 		height: auto;
@@ -378,58 +353,10 @@ import { SITE_TITLE, SITE_DESCRIPTION } from '../consts';
 
 	/* ---------- Responsive + reduced motion ---------- */
 
-	@media (max-width: 640px) {
-		main {
-			padding-inline: 1.25rem;
-			gap: 1.25rem;
-		}
-
-		.hero-media {
-			width: min(100%, 22rem);
-		}
-
-		.hero-media img {
-			max-height: none;
-		}
-
-		.links,
-		.hero-cta {
-			margin-top: 1.25rem;
-		}
-	}
-
-	@media (max-height: 520px) {
-		main {
-			padding-top: 4.25rem;
-			padding-bottom: 1rem;
-			gap: 0.85rem;
-		}
-
-		.hero-media img {
-			max-height: min(26vh, 9.5rem);
-		}
-
-		.hero-name {
-			margin-bottom: 0.45em;
-		}
-
-		.links {
-			margin-top: 0.9rem;
-		}
-
-		.hero-cta {
-			margin-top: 0.7rem;
-		}
-
-		.hero-cta__btn {
-			padding: 0.5rem 1.1rem;
-			font-size: 0.85rem;
-		}
-	}
-
-	/* On portrait screens or when reduced motion is preferred, fall back to a normal
-	   document flow instead of the fixed curtain scroll effect. */
-	@media (orientation: portrait), (prefers-reduced-motion: reduce) {
+	/* On portrait screens, short viewports (phones in landscape), or when reduced
+	   motion is preferred, fall back to normal document flow instead of the fixed
+	   curtain scroll effect so hero content never clips. */
+	@media (orientation: portrait), (max-height: 500px), (prefers-reduced-motion: reduce) {
 		main {
 			position: relative;
 			height: auto;
@@ -457,20 +384,22 @@ import { SITE_TITLE, SITE_DESCRIPTION } from '../consts';
 		}
 
 		.hero-media {
-			width: min(100%, 22rem);
+			width: min(100%, 26rem);
 		}
 
 		.hero-media img {
 			max-height: none;
 		}
+	}
 
+	@media (max-width: 900px), (orientation: portrait) {
 		.content-section {
 			flex-direction: column;
 			align-items: stretch;
 			min-height: auto;
 			gap: 1.5rem;
 			padding-block: 4rem;
-			padding-inline: 1.25rem;
+			padding-inline: clamp(1.25rem, 5vw, 3rem);
 		}
 
 		.content-section__copy,
@@ -479,22 +408,65 @@ import { SITE_TITLE, SITE_DESCRIPTION } from '../consts';
 			flex: none;
 		}
 
-		.content-section__media img,
-		.content-section__media video {
+		.content-section__media img {
+			max-height: min(52vh, 26rem);
+		}
+	}
+
+	@media (max-width: 640px) {
+		main {
+			padding-inline: 1.25rem;
+		}
+
+		.hero-media {
+			width: min(100%, 22rem);
+		}
+
+		.hero-media img {
+			max-height: none;
+		}
+
+		.links,
+		.hero-cta {
+			margin-top: 1.25rem;
+		}
+
+		.content-section {
+			padding-block: 3.5rem;
+			padding-inline: 1.25rem;
+		}
+
+		.content-section__media img {
 			max-height: min(48vh, 22rem);
 		}
 	}
 
-	@media (max-width: 900px) and (orientation: landscape) {
-		.content-section {
-			flex-direction: column;
-			align-items: stretch;
-			min-height: auto;
+	@media (max-height: 520px) {
+		main {
+			padding-top: 4.75rem;
+			padding-bottom: 2.5rem;
+			gap: 0.85rem;
 		}
 
-		.content-section__copy,
-		.content-section__media {
-			max-width: none;
+		.hero-media img {
+			max-height: min(36vh, 11rem);
+		}
+
+		.hero-name {
+			margin-bottom: 0.45em;
+		}
+
+		.links {
+			margin-top: 0.9rem;
+		}
+
+		.hero-cta {
+			margin-top: 0.7rem;
+		}
+
+		.hero-cta__btn {
+			padding: 0.5rem 1.1rem;
+			font-size: 0.85rem;
 		}
 	}
 
@@ -515,10 +487,11 @@ import { SITE_TITLE, SITE_DESCRIPTION } from '../consts';
 	const sizer = document.querySelector<HTMLElement>('.curtain-sizer');
 	const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 	const isPortrait = window.matchMedia('(orientation: portrait)');
+	const isShortViewport = window.matchMedia('(max-height: 500px)');
 
 	let ticking = false;
 
-	const curtainDisabled = () => reduceMotion.matches || isPortrait.matches;
+	const curtainDisabled = () => reduceMotion.matches || isPortrait.matches || isShortViewport.matches;
 
 	// Tells the shared scroll-reveal (components/Motion.astro) that the content
 	// under the hero is on show, so elements marked data-reveal-gate="curtain-open"
@@ -594,6 +567,7 @@ import { SITE_TITLE, SITE_DESCRIPTION } from '../consts';
 	window.addEventListener('resize', onScrollOrResize);
 	reduceMotion.addEventListener('change', updateCurtain);
 	isPortrait.addEventListener('change', updateCurtain);
+	isShortViewport.addEventListener('change', updateCurtain);
 
 	if (content) {
 		new ResizeObserver(onScrollOrResize).observe(content);
