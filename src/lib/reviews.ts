@@ -91,13 +91,18 @@ interface Found<T> {
 	value: T;
 }
 
+function pushToMap<K, V>(map: Map<K, V[]>, key: K, item: V): void {
+	const list = map.get(key);
+	if (list) list.push(item);
+	else map.set(key, [item]);
+}
+
 /** Files belonging to one review folder, keyed by the folder name. */
 function bySlug<T>(files: Record<string, T>): Map<string, Found<T>[]> {
 	const grouped = new Map<string, Found<T>[]>();
 	for (const path of Object.keys(files).sort()) {
-		const slug = path.split('/')[3];
-		const file = path.split('/').slice(4).join('/');
-		grouped.set(slug, [...(grouped.get(slug) ?? []), { file, value: files[path] }]);
+		const [, , , slug, ...rest] = path.split('/');
+		pushToMap(grouped, slug, { file: rest.join('/'), value: files[path] });
 	}
 	return grouped;
 }
@@ -108,25 +113,18 @@ function mediaBySlug(
 	videos: Record<string, string>,
 ): Map<string, Found<ReviewMedia>[]> {
 	const merged = new Map<string, Found<ReviewMedia>[]>();
-	const add = (grouped: Map<string, Found<ReviewMedia>[]>) => {
-		for (const [slug, items] of grouped) merged.set(slug, [...(merged.get(slug) ?? []), ...items]);
-	};
-	add(
-		new Map(
-			[...bySlug(images)].map(([slug, items]) => [
-				slug,
-				items.map(({ file, value }): Found<ReviewMedia> => ({ file, value: { type: 'image', image: value } })),
-			]),
-		),
-	);
-	add(
-		new Map(
-			[...bySlug(videos)].map(([slug, items]) => [
-				slug,
-				items.map(({ file, value }): Found<ReviewMedia> => ({ file, value: { type: 'video', src: value } })),
-			]),
-		),
-	);
+
+	for (const [slug, items] of bySlug(images)) {
+		for (const { file, value } of items) {
+			pushToMap(merged, slug, { file, value: { type: 'image', image: value } });
+		}
+	}
+	for (const [slug, items] of bySlug(videos)) {
+		for (const { file, value } of items) {
+			pushToMap(merged, slug, { file, value: { type: 'video', src: value } });
+		}
+	}
+
 	return merged;
 }
 
@@ -241,17 +239,19 @@ export function getReviews(): Review[] {
 			expected: 'one image (png/jpg/webp/avif/gif/svg) or video (mp4/webm/mov) inside a thumbnail folder',
 		});
 
-		if (!/^\d{4}-\d{2}-\d{2}$/.test(rawDate) || Number.isNaN(new Date(rawDate).getTime())) {
+		const parsedDate = new Date(rawDate);
+		if (!/^\d{4}-\d{2}-\d{2}$/.test(rawDate) || Number.isNaN(parsedDate.getTime())) {
 			throw new Error(`[reviews] "${slug}" has an invalid date "${rawDate}" in date.txt. Use YYYY-MM-DD, e.g. 2026-10-24.`);
 		}
 
-		const title = post.getHeadings().find((heading) => heading.depth === 1)?.text.trim();
+		const titleHeading = post.getHeadings().find((heading) => heading.depth === 1)?.text.trim();
+		const title = titleHeading || humanize(slug);
 
 		return {
 			slug,
-			title: title || humanize(slug),
+			title,
 			date: rawDate,
-			dateLabel: dateFormat.format(new Date(rawDate)),
+			dateLabel: dateFormat.format(parsedDate),
 			...parseRatingFile(ratingFiles[`/${REVIEWS_DIR}/${slug}/rating.txt`], slug),
 			thumbnail,
 			pictures: (pictures.get(slug) ?? [])
@@ -260,8 +260,8 @@ export function getReviews(): Review[] {
 				.sort((a, b) => a.file.localeCompare(b.file, 'en', { numeric: true, sensitivity: 'base' }))
 				.map((picture) => picture.value),
 			Content: post.Content,
-			hasTitleHeading: Boolean(title),
-			description: summarize(post.rawContent(), `A review of ${title || humanize(slug)}.`),
+			hasTitleHeading: Boolean(titleHeading),
+			description: summarize(post.rawContent(), `A review of ${title}.`),
 		};
 	});
 

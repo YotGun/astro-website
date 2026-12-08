@@ -24,11 +24,7 @@ const description = "My own reviews of products and anything else I've tried.";
 			<ul class="reviews__grid" role="list">
 				{reviews.map((review, index) => (
 					<li class="reviews__item" data-reveal>
-						<a
-							class="review-card fx-lift"
-							data-spotlight
-							href={`/reviews/${review.slug}/`}
-						>
+						<a class="review-card fx-lift" href={`/reviews/${review.slug}/`}>
 							<div class="review-card__media">
 								<ReviewMedia media={review.thumbnail} width={800} loading={index < 6 ? 'eager' : 'lazy'} />
 							</div>
@@ -104,7 +100,7 @@ const description = "My own reviews of products and anything else I've tried.";
 	}
 
 	/* ---------- Card ----------
-	   Lift, glow and cursor spotlight come from .fx-lift / .fx-spotlight (global.css). */
+	   Lift and glow come from .fx-lift (global.css). */
 
 	.review-card {
 		display: flex;
@@ -118,7 +114,6 @@ const description = "My own reviews of products and anything else I've tried.";
 	}
 
 	.review-card__media {
-		position: relative;
 		aspect-ratio: 4 / 3;
 		overflow: hidden;
 		background: #140e18;
@@ -243,17 +238,12 @@ const description = "My own reviews of products and anything else I've tried.";
 	@media (prefers-reduced-motion: reduce) {
 		.review-card__arrow,
 		.review-card__price,
-		.review-card__media :global(:is(img, video)),
-		.review-card__media::after {
+		.review-card__media :global(:is(img, video)) {
 			transition: none !important;
 		}
 
 		.review-card:is(:hover, :focus-visible) .review-card__media :global(:is(img, video)) {
 			transform: none;
-		}
-
-		.review-card:is(:hover, :focus-visible) .review-card__media::after {
-			display: none;
 		}
 
 		.review-card__arrow {

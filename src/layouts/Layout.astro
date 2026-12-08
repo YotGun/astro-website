@@ -6,9 +6,10 @@ import Motion from '../components/Motion.astro';
 interface Props {
 	title: string;
 	description: string;
+	hideNav?: boolean;
 }
 
-const { title, description } = Astro.props;
+const { title, description, hideNav = false } = Astro.props;
 ---
 
 <!doctype html>
@@ -18,7 +19,7 @@ const { title, description } = Astro.props;
 	</head>
 	<body>
 		<Motion />
-		<Header />
+		<Header hideNav={hideNav} />
 		<slot />
 	</body>
 </html>

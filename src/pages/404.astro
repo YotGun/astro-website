@@ -3,7 +3,7 @@ import PageLayout from '../layouts/PageLayout.astro';
 import { SITE_TITLE, SITE_DESCRIPTION } from '../consts';
 ---
 
-<PageLayout title={SITE_TITLE} description={SITE_DESCRIPTION} center>
+<PageLayout title={SITE_TITLE} description={SITE_DESCRIPTION} center hideNav>
 	<div class="not-found">
 		<h1 data-reveal>404 Not Found</h1>
 		<a href="/" data-reveal="fade">Back to Home</a>
@@ -64,12 +64,5 @@ import { SITE_TITLE, SITE_DESCRIPTION } from '../consts';
 		.not-found a::after {
 			transition: none;
 		}
-	}
-</style>
-
-<style is:global>
-	/* Carried over from the original 404: the main nav is hidden on this page. */
-	.site-header__nav {
-		visibility: hidden;
 	}
 </style>

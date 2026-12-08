@@ -13,12 +13,13 @@ interface Props {
 	title: string;
 	description: string;
 	center?: boolean;
+	hideNav?: boolean;
 }
 
-const { title, description, center = false } = Astro.props;
+const { title, description, center = false, hideNav = false } = Astro.props;
 ---
 
-<Layout title={title} description={description}>
+<Layout title={title} description={description} hideNav={hideNav}>
 	<div class="page">
 		<main class:list={['page__main', { 'page__main--center': center }]}>
 			<div class="page__inner">

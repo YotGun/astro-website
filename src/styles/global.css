@@ -1,14 +1,7 @@
 :root {
-	--bg: linear-gradient(135deg,rgba(10, 10, 10, 1) 0%, rgba(65, 29, 79, 1) 50%, rgba(0, 0, 0, 1) 100%);
+	--bg: linear-gradient(135deg, rgba(10, 10, 10, 1) 0%, rgba(65, 29, 79, 1) 50%, rgba(0, 0, 0, 1) 100%);
 	--text: #f5f5f5;
 	--text-muted: #a3a3a3;
-	--border: #262626;
-	--border-hover: #404040;
-	--blue: #3b82f6;
-	--blue-hover: #2563eb;
-	--github: url('/icons/github.svg');
-	--linkedin: url('/icons/linkedin.svg');
-	--email: url('/icons/email.svg');
 
 	/* Motion + effects shared by every page (see the "Motion" section below). */
 	--ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -22,6 +15,38 @@
 	--surface-border: rgba(255, 255, 255, 0.09);
 	--surface-border-hover: rgba(255, 255, 255, 0.22);
 }
+
+/* ==========================================================================
+   Fonts
+   ========================================================================== */
+
+@font-face {
+	font-family: 'JetBrains Mono';
+	src: url('/fonts/jetbrains-mono/JetBrainsMono-Regular.woff2') format('woff2');
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: 'JetBrains Mono Bold';
+	src: url('/fonts/jetbrains-mono/JetBrainsMono-Bold.woff2') format('woff2');
+	font-weight: 700;
+	font-style: normal;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: 'JetBrains Mono Thin';
+	src: url('/fonts/jetbrains-mono/JetBrainsMono-Thin.woff2') format('woff2');
+	font-weight: 700;
+	font-style: normal;
+	font-display: swap;
+}
+
+/* ==========================================================================
+   Base
+   ========================================================================== */
 
 *,
 *::before,
@@ -66,7 +91,7 @@ body::before,
 .site-header::before,
 #main::before,
 #page-content::before {
-	content: "";
+	content: '';
 	position: absolute;
 	inset: 0;
 	z-index: 1;
@@ -82,65 +107,12 @@ body::before {
 	z-index: 0;
 }
 
-.sr-only {
-	border: 0;
-	padding: 0;
-	margin: 0;
-	position: absolute !important;
-	height: 1px;
-	width: 1px;
-	overflow: hidden;
-	clip: rect(1px, 1px, 1px, 1px);
-	clip-path: inset(50%);
-	white-space: nowrap;
-}
-
-@font-face {
-	font-family: 'JetBrains Mono';
-	src: url('/fonts/jetbrains-mono/JetBrainsMono-Regular.woff2') format('woff2');
-	font-weight: 400;
-	font-style: normal;
-	font-display: swap;
-}
-  
-@font-face {
-	font-family: 'JetBrains Mono Bold';
-	src: url('/fonts/jetbrains-mono/JetBrainsMono-Bold.woff2') format('woff2');
-	font-weight: 700;
-	font-style: normal;
-	font-display: swap;
-}
-
-@font-face {
-	font-family: 'JetBrains Mono ExtraBold';
-	src: url('/fonts/jetbrains-mono/JetBrainsMono-ExtraBold.woff2') format('woff2');
-	font-weight: 700;
-	font-style: normal;
-	font-display: swap;
-}
-
-@font-face {
-	font-family: 'JetBrains Mono Medium';
-	src: url('/fonts/jetbrains-mono/JetBrainsMono-Medium.woff2') format('woff2');
-	font-weight: 700;
-	font-style: normal;
-	font-display: swap;
-}
-
-@font-face {
-	font-family: 'JetBrains Mono Thin';
-	src: url('/fonts/jetbrains-mono/JetBrainsMono-Thin.woff2') format('woff2');
-	font-weight: 700;
-	font-style: normal;
-	font-display: swap;
-}
-
 /* ==========================================================================
    Motion + effects, shared by every page
    [data-reveal]   scroll-in entrance (script: components/Motion.astro)
    .fx-lift        rises and glows on hover / keyboard focus
    .fx-spotlight   soft light that follows the cursor ([data-spotlight])
-   .btn            the outlined button used in the header and footer
+   .btn            the outlined button used in the header, hero, and footer
    ========================================================================== */
 
 /* Entrance. Nothing is hidden unless JS added html.js, so a failed script never
@@ -309,8 +281,7 @@ html.js [data-reveal].is-visible {
 	}
 
 	.fx-lift,
-	.btn,
-	.site-header__nav-link::after {
+	.btn {
 		transition: none !important;
 	}
 
@@ -319,168 +290,5 @@ html.js [data-reveal].is-visible {
 	.btn:hover,
 	.btn:focus-visible {
 		transform: none;
-	}
-}
-
-.site-header {
-	position: fixed;
-	top: 0;
-	right: 0;
-	left: 0;
-	z-index: 10;
-	isolation: isolate;
-	background: var(--bg);
-	background-attachment: fixed;
-	border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.site-header__inner {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 1rem;
-	width: 100%;
-	min-width: 0;
-	padding: 1rem clamp(1rem, 5vw, 4.5rem);
-}
-
-.site-header__logo {
-	font-family: 'JetBrains Mono', monospace;
-	font-size: 0.95rem;
-	font-weight: 500;
-	letter-spacing: -0.02em;
-	color: var(--text);
-	white-space: nowrap;
-	flex-shrink: 0;
-	transition: opacity var(--dur-fast) ease;
-}
-
-.site-header__logo:hover {
-	opacity: 0.8;
-}
-
-.site-header__nav {
-	flex: 1;
-	display: flex;
-	justify-content: center;
-	align-items: center;
-	min-width: 0;
-	/* Backstop so the links can never paint over the logo or login button.
-	   Header.astro hides the lowest-priority links before anything gets clipped.
-	   The vertical padding (cancelled by the negative margin) keeps focus rings visible. */
-	overflow: hidden;
-	padding-block: 6px;
-	margin-block: -6px;
-}
-
-.site-header__nav-list {
-	display: flex;
-	flex: none;
-	width: max-content;
-	align-items: center;
-	justify-content: center;
-	gap: clamp(0.5rem, 2.4vw, 3.5rem);
-	margin: 0;
-	padding: 0;
-	list-style: none;
-}
-
-.site-header__nav-link {
-	position: relative;
-	padding: 0.5rem clamp(0.55rem, 1.15vw, 1.4rem);
-	font-size: 0.9rem;
-	font-weight: 500;
-	font-family: 'JetBrains Mono Bold', monospace;
-	color: var(--text-muted);
-	border-radius: 6px;
-	white-space: nowrap;
-	transition:
-		color var(--dur-fast) ease,
-		background-color var(--dur-fast) ease;
-}
-
-/* Small accent dash that grows in under the hovered / current link. */
-.site-header__nav-link::after {
-	content: '';
-	position: absolute;
-	left: 50%;
-	bottom: 0.08rem;
-	width: 1.1rem;
-	height: 2px;
-	margin-left: -0.55rem;
-	border-radius: 2px;
-	background: var(--accent);
-	box-shadow: 0 0 8px var(--accent-glow);
-	transform: scaleX(0);
-	transition: transform var(--dur-base) var(--ease-out);
-}
-
-.site-header__nav-link:hover,
-.site-header__nav-link:focus-visible {
-	color: var(--text);
-	background-color: rgba(255, 255, 255, 0.04);
-}
-
-.site-header__nav-link:hover::after,
-.site-header__nav-link:focus-visible::after,
-.site-header__nav-link[aria-current='page']::after {
-	transform: scaleX(1);
-}
-
-.site-header__nav-link[aria-current='page'] {
-	color: var(--text);
-	background-color: rgba(255, 255, 255, 0.06);
-}
-
-/* Shape, colors and hover come from .btn; this only sets the font. */
-.site-header__login-btn {
-	flex: none;
-	white-space: nowrap;
-	font-family: 'JetBrains Mono Bold', monospace;
-}
-
-@media (max-width: 720px) {
-	.site-header__inner {
-		padding: 0.75rem 0.75rem;
-		gap: 0.45rem;
-	}
-
-	.site-header__logo {
-		font-size: 0.8rem;
-	}
-
-	.site-header__nav-list {
-		gap: 0.15rem;
-	}
-
-	.site-header__nav-link {
-		padding: 0.4rem 0.32rem;
-		font-size: 0.72rem;
-	}
-
-	.site-header__login-btn {
-		padding: 0.38rem 0.62rem;
-		font-size: 0.72rem;
-	}
-}
-
-@media (max-width: 380px) {
-	.site-header__inner {
-		padding: 0.65rem 0.55rem;
-		gap: 0.3rem;
-	}
-
-	.site-header__logo {
-		font-size: 0.74rem;
-	}
-
-	.site-header__nav-link {
-		padding: 0.32rem 0.22rem;
-		font-size: 0.66rem;
-	}
-
-	.site-header__login-btn {
-		padding: 0.32rem 0.5rem;
-		font-size: 0.66rem;
 	}
 }
