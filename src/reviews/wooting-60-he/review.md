@@ -5,14 +5,14 @@ The Wooting 60HE is probably my most exciting purchase of any gaming peripheral 
 ## Specs (Stock)
 
 - Layout: 60%
-- Switches: Gateron Lekker switches (40gf - 60gf)
+- Switches: Gateron Lekker switches (4.0mm, 40gf - 60gf)
 - Polling Rate: 1k
-- Dimensions: 30.2 × 11.6 × 3.8 cm
+- Dimensions: 302 × 116 × 38 mm
 - Weight: 605g
 
-## What's special about this board?
+## What''s special about this board?
 
-The 60HE came with magnetic (hall effect) switches which works differently from regular switches. Instead of having physical contacts, each keyboard switch contains a little magnet inside and the PCB has sensors which senses how far away the magnets are. Combine those two things and essentially you have an analog keyboard similar to controller triggers. This also allows the keyboard to know right when you press / release the switch which gives you variable actuation points. This made counter-strafing in FPS games or streaming in osu! so much more responsive and instant.
+The 60HE comes with magnetic (hall effect) switches which works differently from regular switches. Instead of having physical contacts, each keyboard switch contains a little magnet inside and the PCB has sensors which senses how far away the magnets are. Combine those two things and essentially you have an analog keyboard similar to controller triggers. This also allows the keyboard to know right when you press / release the switch which gives you variable actuation points. This made counter-strafing in FPS games or streaming in osu! so much more responsive and instant.
 
 ## Conclusion
 
