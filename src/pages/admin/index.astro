@@ -1,0 +1,378 @@
+---
+/**
+ * Write a new review from the browser. Saving commits the review folder to GitHub through
+ * the Worker (worker/index.ts), and the next build publishes it.
+ *
+ * Protect /admin* and /api/admin* with Cloudflare Access. The page itself holds no secrets.
+ */
+import PageLayout from '../../layouts/PageLayout.astro';
+import { SITE_TITLE } from '../../consts';
+import { getReviews } from '../../lib/reviews';
+
+const categories = [...new Set(getReviews().map((review) => review.category))].sort();
+const today = new Date().toISOString().slice(0, 10);
+---
+
+<PageLayout title={`New review | ${SITE_TITLE}`} description="Write a new review." noindex>
+	<header class="admin__header">
+		<p class="eyebrow">// admin</p>
+		<h1 class="admin__title">New review</h1>
+		<p class="admin__who" data-who>Checking sign-in…</p>
+	</header>
+
+	<form class="admin__form" data-form novalidate>
+		<div class="admin__grid">
+			<label class="field field--wide">
+				<span>Title</span>
+				<input name="title" required maxlength="120" autocomplete="off" />
+			</label>
+
+			<label class="field field--wide">
+				<span>URL</span>
+				<div class="field__prefix">
+					<span aria-hidden="true">/reviews/</span>
+					<input name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" maxlength="80" autocomplete="off" />
+				</div>
+				<small>Filled in from the title. Lowercase letters, numbers and dashes.</small>
+			</label>
+
+			<label class="field">
+				<span>Date</span>
+				<input name="date" type="date" required value={today} />
+			</label>
+
+			<label class="field">
+				<span>Category</span>
+				<input name="category" list="categories" maxlength="40" autocomplete="off" />
+				<datalist id="categories">
+					{categories.map((category) => <option value={category} />)}
+				</datalist>
+			</label>
+
+			<label class="field">
+				<span>Rating (0 to 10)</span>
+				<input name="rating" type="number" min="0" max="10" step="0.5" inputmode="decimal" />
+			</label>
+
+			<label class="field">
+				<span>Price (CAD)</span>
+				<input name="price" type="number" min="0" step="0.01" inputmode="decimal" />
+			</label>
+
+			<label class="field field--wide">
+				<span>Verdict (optional)</span>
+				<input name="verdict" maxlength="240" autocomplete="off" />
+				<small>One sentence, shown in the box beside the review.</small>
+			</label>
+
+			<label class="field">
+				<span>Pros (one per line)</span>
+				<textarea name="pros" rows="4"></textarea>
+			</label>
+
+			<label class="field">
+				<span>Cons (one per line)</span>
+				<textarea name="cons" rows="4"></textarea>
+			</label>
+
+			<label class="field field--wide">
+				<span>Review</span>
+				<textarea name="body" rows="16" required></textarea>
+				<small>Markdown. The title is added as the first heading for you.</small>
+			</label>
+
+			<label class="field">
+				<span>Thumbnail</span>
+				<input name="thumbnail" type="file" required accept="image/*,video/*" />
+				<small>One image or video, shown in the review grid.</small>
+			</label>
+
+			<label class="field">
+				<span>More pictures (optional)</span>
+				<input name="pictures" type="file" multiple accept="image/*,video/*" />
+				<small>Shown in the gallery, sorted by file name.</small>
+			</label>
+		</div>
+
+		<p class="admin__note">
+			Files are saved as they are. Images are resized by the site build, and videos are shrunk by the "Compress
+			videos" GitHub Action after the commit lands.
+		</p>
+
+		<div class="admin__actions">
+			<button class="btn btn--primary" type="submit" data-submit>Publish review</button>
+			<p class="admin__status" data-status role="status" aria-live="polite"></p>
+		</div>
+	</form>
+</PageLayout>
+
+<script>
+	const form = document.querySelector<HTMLFormElement>('[data-form]')!;
+	const statusEl = document.querySelector<HTMLElement>('[data-status]')!;
+	const whoEl = document.querySelector<HTMLElement>('[data-who]')!;
+	const submit = document.querySelector<HTMLButtonElement>('[data-submit]')!;
+	const titleInput = form.elements.namedItem('title') as HTMLInputElement;
+	const slugInput = form.elements.namedItem('slug') as HTMLInputElement;
+
+	const MEDIA_EXT = /\.(png|jpe?g|webp|avif|gif|svg|mp4|webm|mov|m4v|ogv)$/i;
+	let slugEdited = false;
+
+	const slugify = (text: string) =>
+		text
+			.toLowerCase()
+			.normalize('NFKD')
+			.replace(/[̀-ͯ]/g, '')
+			.replace(/[^a-z0-9]+/g, '-')
+			.replace(/^-+|-+$/g, '')
+			.slice(0, 80);
+
+	titleInput.addEventListener('input', () => {
+		if (!slugEdited) slugInput.value = slugify(titleInput.value);
+	});
+	slugInput.addEventListener('input', () => {
+		slugEdited = slugInput.value !== '';
+	});
+
+	const setStatus = (text: string, kind: 'info' | 'error' | 'ok' = 'info') => {
+		statusEl.textContent = text;
+		statusEl.dataset.kind = kind;
+	};
+
+	async function api<T>(path: string, init?: RequestInit): Promise<T> {
+		const response = await fetch(path, { credentials: 'same-origin', ...init });
+		const data = await response.json().catch(() => ({}));
+		if (!response.ok) throw new Error(data.error ?? `Request failed (${response.status})`);
+		return data as T;
+	}
+
+	api<{ email: string }>('/api/admin/me')
+		.then(({ email }) => (whoEl.textContent = `Signed in as ${email}`))
+		.catch((error: Error) => {
+			whoEl.textContent = `Not signed in: ${error.message}. Publishing won't work until Cloudflare Access lets you in.`;
+			whoEl.dataset.kind = 'error';
+		});
+
+	/** Keeps the original name, only swapping characters GitHub paths and the site don't like. */
+	function safeName(name: string): string {
+		const cleaned = name.replace(/\s+/g, '-').replace(/[^A-Za-z0-9._-]/g, '').replace(/^[._-]+/, '');
+		if (!MEDIA_EXT.test(cleaned)) throw new Error(`${name} isn't a supported image or video type`);
+		return cleaned;
+	}
+
+	function readBase64(file: File): Promise<string> {
+		return new Promise((resolve, reject) => {
+			const reader = new FileReader();
+			reader.onload = () => resolve(String(reader.result).split(',', 2)[1] ?? '');
+			reader.onerror = () => reject(reader.error);
+			reader.readAsDataURL(file);
+		});
+	}
+
+	const lines = (text: string) =>
+		text
+			.split('\n')
+			.map((line) => line.trim())
+			.filter(Boolean);
+
+	form.addEventListener('submit', async (event) => {
+		event.preventDefault();
+		if (!form.reportValidity()) return;
+
+		const data = new FormData(form);
+		const get = (name: string) => String(data.get(name) ?? '').trim();
+		const thumbnail = data.get('thumbnail') as File | null;
+		const pictures = (data.getAll('pictures') as File[]).filter((file) => file.size > 0);
+
+		if (!thumbnail || thumbnail.size === 0) return setStatus('Pick a thumbnail first.', 'error');
+
+		submit.disabled = true;
+		try {
+			const files: { path: string; content?: string; sha?: string }[] = [];
+
+			const title = get('title');
+			const body = get('body').replace(/\r\n/g, '\n');
+			files.push({ path: 'review.md', content: `# ${title}\n\n${body}\n` });
+			files.push({ path: 'date.txt', content: `${get('date')}\n` });
+
+			const rating = get('rating');
+			const price = get('price');
+			if (rating || price) files.push({ path: 'rating.txt', content: `${rating}\n${price}\n` });
+			if (get('category')) files.push({ path: 'category.txt', content: `${get('category')}\n` });
+
+			const verdictLines = [
+				get('verdict'),
+				...lines(get('pros')).map((line) => `+ ${line.replace(/^\+\s*/, '')}`),
+				...lines(get('cons')).map((line) => `- ${line.replace(/^-\s*/, '')}`),
+			];
+			if (verdictLines.some(Boolean)) files.push({ path: 'verdict.txt', content: `${verdictLines.join('\n')}\n` });
+
+			const uploads = [
+				{ folder: 'thumbnail', file: thumbnail },
+				...pictures.map((file) => ({ folder: 'pictures', file })),
+			];
+
+			for (const [index, { folder, file }] of uploads.entries()) {
+				const path = `${folder}/${safeName(file.name)}`;
+				if (files.some((existing) => existing.path === path)) throw new Error(`Two files are named ${file.name}`);
+				setStatus(`Uploading ${index + 1} of ${uploads.length}: ${file.name}`);
+				const content = await readBase64(file);
+				const { sha } = await api<{ sha: string }>('/api/admin/blob', {
+					method: 'POST',
+					headers: { 'content-type': 'application/json' },
+					body: JSON.stringify({ content, encoding: 'base64' }),
+				});
+				files.push({ path, sha });
+			}
+
+			setStatus('Committing to GitHub…');
+			const result = await api<{ url: string; path: string }>('/api/admin/reviews', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ slug: get('slug'), files }),
+			});
+
+			setStatus(`Committed. It will appear at ${result.path} once the site rebuilds.`, 'ok');
+			const link = document.createElement('a');
+			link.href = result.url;
+			link.target = '_blank';
+			link.rel = 'noopener noreferrer';
+			link.className = 'link';
+			link.textContent = ' View the commit';
+			statusEl.append(link);
+			form.reset();
+			slugEdited = false;
+		} catch (error) {
+			setStatus(error instanceof Error ? error.message : String(error), 'error');
+		} finally {
+			submit.disabled = false;
+		}
+	});
+</script>
+
+<style>
+	.admin__header {
+		margin-bottom: 2rem;
+	}
+
+	.admin__title {
+		margin: 0 0 0.5rem;
+		font-size: clamp(1.8rem, 4vw, 2.6rem);
+		letter-spacing: -0.04em;
+	}
+
+	.admin__who {
+		margin: 0;
+		font-size: 0.85rem;
+		color: var(--text-faint);
+	}
+
+	.admin__form {
+		max-width: 56rem;
+	}
+
+	.admin__grid {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 1.25rem;
+	}
+
+	.field {
+		display: grid;
+		gap: 0.4rem;
+		align-content: start;
+		font-size: 0.85rem;
+	}
+
+	.field--wide {
+		grid-column: 1 / -1;
+	}
+
+	.field > span {
+		color: var(--text-muted);
+	}
+
+	.field small {
+		font-size: 0.75rem;
+		color: var(--text-faint);
+	}
+
+	.field :is(input, textarea),
+	.field__prefix {
+		width: 100%;
+		padding: 0.6rem 0.75rem;
+		border: 1px solid var(--surface-border);
+		border-radius: var(--radius-sm);
+		background: var(--bg-raised);
+		color: var(--text);
+		font: inherit;
+	}
+
+	.field textarea {
+		resize: vertical;
+		line-height: 1.6;
+	}
+
+	.field__prefix {
+		display: flex;
+		align-items: center;
+		gap: 0.15rem;
+		color: var(--text-faint);
+	}
+
+	.field__prefix input {
+		padding: 0;
+		border: 0;
+		background: none;
+		outline: none;
+	}
+
+	.field :is(input, textarea):focus-visible,
+	.field__prefix:focus-within {
+		outline: 2px solid var(--accent);
+		outline-offset: 1px;
+	}
+
+	.field input[type='file'] {
+		padding: 0.5rem;
+	}
+
+	.admin__note {
+		margin: 1.75rem 0 0;
+		font-size: 0.8rem;
+		line-height: 1.6;
+		color: var(--text-faint);
+	}
+
+	.admin__actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 1rem;
+		margin-top: 1.25rem;
+	}
+
+	.admin__actions button:disabled {
+		opacity: 0.6;
+		cursor: progress;
+	}
+
+	.admin__status {
+		margin: 0;
+		font-size: 0.85rem;
+		color: var(--text-muted);
+	}
+
+	[data-kind='error'] {
+		color: #ff8a8a;
+	}
+
+	[data-kind='ok'] {
+		color: var(--accent);
+	}
+
+	@media (max-width: 640px) {
+		.admin__grid {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+</style>

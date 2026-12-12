@@ -1,10 +1,8 @@
 /* ==========================================================================
    Fonts
-   Inter for reading, JetBrains Mono for headings, labels, dates and prices.
-   Both are single variable files (only the subsets a page uses get fetched).
+   JetBrains Mono everywhere: one variable file (only the subsets a page uses get fetched).
    ========================================================================== */
 
-@import '@fontsource-variable/inter/wght.css';
 @import '@fontsource-variable/jetbrains-mono/wght.css';
 
 :root {
@@ -29,13 +27,14 @@
 	--surface-border: rgba(255, 255, 255, 0.09);
 	--surface-border-hover: rgba(255, 255, 255, 0.2);
 
-	--font-sans: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+	--font-sans: var(--font-mono);
 	--font-mono: 'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', Consolas, monospace;
 
 	--radius: 16px;
 	--radius-sm: 10px;
-	--page-pad: clamp(1.25rem, 5vw, 4.5rem);
-	--page-max: 72rem;
+	--page-pad: clamp(1.25rem, 4vw, 3.5rem);
+	/* Grows with the window, but stops at a comfortable reading width on big screens. */
+	--page-max: 90rem;
 
 	--ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 	--dur-fast: 0.18s;

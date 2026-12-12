@@ -13,6 +13,7 @@ interface Props {
 	jsonLd?: Record<string, unknown>;
 	center?: boolean;
 	hideNav?: boolean;
+	noindex?: boolean;
 }
 
 const { center = false, ...rest } = Astro.props;

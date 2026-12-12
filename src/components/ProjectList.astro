@@ -1,7 +1,7 @@
 ---
 /**
  * Project cards for the home page (#projects), one per entry in src/data/projects.ts.
- * All projects are visible at once; media alternates sides on wide screens.
+ * All projects are visible at once; media runs full width above the text.
  * Videos only download and play while they're on screen.
  */
 import type { Project } from '../data/projects';
@@ -19,8 +19,8 @@ const { projects } = Astro.props;
 
 	<div class="projects">
 		{
-			projects.map((project, index) => (
-				<article class:list={['project card', { 'project--flip': index % 2 === 1 }]} data-reveal>
+			projects.map((project) => (
+				<article class="project card" data-reveal>
 					<figure class="project__media">
 						{project.media.type === 'video' ? (
 							<video
@@ -49,11 +49,6 @@ const { projects } = Astro.props;
 
 					<div class="project__copy">
 						<h3 class="project__title">{project.title}</h3>
-						<ul class="chip-list project__tags" aria-label="Built with">
-							{project.tags.map((tag) => (
-								<li class="chip">{tag}</li>
-							))}
-						</ul>
 						{project.paragraphs.map((paragraph) => (
 							<p>{paragraph}</p>
 						))}
@@ -117,14 +112,13 @@ const { projects } = Astro.props;
 
 	.project {
 		display: grid;
-		grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-		align-items: center;
-		gap: clamp(1.5rem, 3.5vw, 3rem);
-		padding: clamp(1rem, 2.5vw, 1.75rem);
+		gap: clamp(1.25rem, 3vw, 2rem);
+		padding: clamp(0.75rem, 2vw, 1.25rem);
 	}
 
-	.project--flip .project__media {
-		order: 2;
+	.project__copy {
+		max-width: 46rem;
+		padding: 0 clamp(0.25rem, 1.5vw, 1rem) clamp(0.5rem, 1.5vw, 1rem);
 	}
 
 	.project__media {
@@ -148,9 +142,6 @@ const { projects } = Astro.props;
 		letter-spacing: -0.03em;
 	}
 
-	.project__tags {
-		margin-bottom: 1.1rem;
-	}
 
 	.project__copy p {
 		margin: 0 0 0.9rem;
@@ -177,13 +168,4 @@ const { projects } = Astro.props;
 		color: var(--text-faint);
 	}
 
-	@media (max-width: 900px) {
-		.project {
-			grid-template-columns: minmax(0, 1fr);
-		}
-
-		.project--flip .project__media {
-			order: 0;
-		}
-	}
 </style>

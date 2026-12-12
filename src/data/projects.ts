@@ -6,7 +6,6 @@
  *   - title:      shown in the selector tab and as the project heading
  *   - paragraphs: array of description paragraphs
  *   - media:      demo video or screenshot (put files in public/videos/ or public/images/)
- *   - tags:       short list of the main tech used, shown as chips
  *   - github:     optional GitHub repository URL (renders a GitHub button with icon).
  *                 Leave it out and the card says the code is private.
  *   - links:      optional extra { label, href } buttons (e.g. live demo, docs)
@@ -32,7 +31,6 @@ export interface Project {
 	title: string;
 	paragraphs: string[];
 	media: ProjectMedia;
-	tags: string[];
 	github?: string;
 	links?: ProjectLink[];
 }
@@ -46,7 +44,6 @@ export const projects: Project[] = [
 			"The application is built with Astro and Cloudflare Workers, with Cloudflare D1 used for storing notes and R2 used for file storage. The webapp is actually very simple, anyone can basically clone the repo without much tinkering since Cloudflare Access handles the privacy stuff. All you need is your own domain and the Cloudflare free tier is completely sufficient for individual work. I was initially planning on making it publicly accessible but the amount of worker calls would've ended up costing me money.",
 			"To be completely honest, I'm not a very creative person in terms of UI work so I let Cursor polish the front end to make it look pretty lol.",
 		],
-		tags: ['Astro', 'Cloudflare Workers', 'D1', 'R2', 'Cloudflare Access'],
 		media: {
 			type: 'video',
 			src: '/videos/appdemo.mp4',
@@ -64,7 +61,6 @@ export const projects: Project[] = [
 			'The application was developed for Android using Java and Material Design, with Firebase used for authentication and backend functionality. The project implemented features such as Google Sign-In (which was extremely buggy for some reason), Google Maps integration, QR-code-based event access, and Firebase Cloud Functions.',
 			'This project was definitely a fun one since the TA acted as the client and we had to fulfill their expectations. Our project was also praised as being the most technical and feature complete, with us going the extra mile to make sure everything needs proper authentication.',
 		],
-		tags: ['Java', 'Android', 'Material Design', 'Firebase', 'Google Maps'],
 		media: {
 			type: 'video',
 			src: '/videos/eventlydemo.mp4',

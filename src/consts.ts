@@ -1,6 +1,6 @@
 export const SITE_TITLE = 'Regan Ng';
 export const SITE_DESCRIPTION =
-	"I'm Regan Ng, a Computing Science student at the University of Alberta. I build web apps, tinker with hardware, and review the gear I use.";
+	"I'm Regan Ng, and this is my personal website.";
 export const APP_URL = 'https://app.regan.ng';
 export const REPO_URL = 'https://github.com/YotGun/astro-website';
 export const EMAIL = 'business@regan.ng';

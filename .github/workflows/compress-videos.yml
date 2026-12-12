@@ -1,0 +1,62 @@
+# Shrinks any video added or changed in a push, then commits the smaller files back.
+# Runs on GitHub's free runners, so it costs nothing on Cloudflare.
+# Run it by hand from the Actions tab to compress every video already in the repo.
+name: Compress videos
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '**/*.mp4'
+      - '**/*.MP4'
+      - '**/*.mov'
+      - '**/*.MOV'
+      - '**/*.m4v'
+      - '**/*.webm'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: compress-videos-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  compress:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
+      - name: Find videos
+        id: find
+        run: |
+          pattern='\.(mp4|mov|m4v|webm)$'
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "${{ github.event.before }}" = "0000000000000000000000000000000000000000" ]; then
+            git ls-files | grep -iE "$pattern" > videos.txt || true
+          else
+            git diff --name-only --diff-filter=AM "${{ github.event.before }}" "${{ github.sha }}" | grep -iE "$pattern" > videos.txt || true
+          fi
+          cat videos.txt
+          echo "count=$(wc -l < videos.txt)" >> "$GITHUB_OUTPUT"
+
+      - name: Compress
+        id: compress
+        if: steps.find.outputs.count != '0'
+        run: |
+          mapfile -t files < videos.txt
+          bash .github/scripts/compress-videos.sh "${files[@]}"
+
+      - name: Commit smaller videos
+        if: steps.compress.outputs.changed == '1'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          xargs -d '\n' git add -- < videos.txt
+          git commit -m "Compress videos"
+          git push

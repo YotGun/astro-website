@@ -11,15 +11,17 @@ interface Props {
 	type?: 'website' | 'article';
 	jsonLd?: Record<string, unknown>;
 	hideNav?: boolean;
+	/** Keep the page out of search engines. */
+	noindex?: boolean;
 }
 
-const { title, description, image, type, jsonLd, hideNav = false } = Astro.props;
+const { title, description, image, type, jsonLd, hideNav = false, noindex = false } = Astro.props;
 ---
 
 <!doctype html>
 <html lang="en">
 	<head>
-		<BaseHead title={title} description={description} image={image} type={type} jsonLd={jsonLd} />
+		<BaseHead title={title} description={description} image={image} type={type} jsonLd={jsonLd} noindex={noindex} />
 	</head>
 	<body>
 		<a class="skip-link" href="#content">Skip to content</a>

@@ -1,10 +1,19 @@
 {
 	"name": "astro-website",
+	"main": "worker/index.ts",
 	"compatibility_date": "2025-10-08",
 	"assets": {
 		"directory": "./dist",
+		"binding": "ASSETS",
 		"not_found_handling": "404-page",
-		"html_handling": "auto-trailing-slash"
+		"html_handling": "auto-trailing-slash",
+		"run_worker_first": ["/api/*"]
+	},
+	"vars": {
+		"GITHUB_REPO": "YotGun/astro-website",
+		"GITHUB_BRANCH": "main",
+		"ACCESS_TEAM_DOMAIN": "",
+		"ACCESS_AUD": ""
 	},
 	"observability": {
 		"enabled": true

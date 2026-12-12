@@ -10,7 +10,7 @@ interface Props {
 	showValue?: boolean;
 }
 
-const { rating, scale = 2, showValue = true } = Astro.props;
+const { rating, scale = 2, showValue = false } = Astro.props;
 
 const HEARTS = 10;
 const hearts = Array.from({ length: HEARTS }, (_, index) => {

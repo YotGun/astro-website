@@ -66,8 +66,6 @@ const hasVerdictDetails = verdict && (verdict.pros.length > 0 || verdict.cons.le
 		<h1 class="review__title">{review.title}</h1>
 		<p class="review__meta">
 			<time datetime={review.date}>{review.dateLabel}</time>
-			<span aria-hidden="true">·</span>
-			<span>{review.readingMinutes} min read</span>
 		</p>
 	</header>
 
@@ -76,8 +74,8 @@ const hasVerdictDetails = verdict && (verdict.pros.length > 0 || verdict.cons.le
 			<div class="review__cover">
 				<ReviewMedia
 					media={review.thumbnail}
-					widths={[480, 800, 1100]}
-					sizes="(max-width: 900px) 100vw, 24rem"
+					widths={[560, 900, 1200]}
+					sizes="(max-width: 900px) 100vw, 28rem"
 					alt={review.title}
 					loading="eager"
 					fetchpriority="high"
@@ -170,20 +168,20 @@ const hasVerdictDetails = verdict && (verdict.pros.length > 0 || verdict.cons.le
 
 			<nav class="review__pager" aria-label="More reviews">
 				{
-					newer ? (
-						<a class="review__pager-link card fx-lift" href={`/reviews/${newer.slug}/`}>
-							<span class="review__pager-label">← Newer</span>
-							<span class="review__pager-title">{newer.title}</span>
+					older ? (
+						<a class="review__pager-link card fx-lift" href={`/reviews/${older.slug}/`}>
+							<span class="review__pager-label">← Older</span>
+							<span class="review__pager-title">{older.title}</span>
 						</a>
 					) : (
 						<span />
 					)
 				}
 				{
-					older && (
-						<a class="review__pager-link review__pager-link--older card fx-lift" href={`/reviews/${older.slug}/`}>
-							<span class="review__pager-label">Older →</span>
-							<span class="review__pager-title">{older.title}</span>
+					newer && (
+						<a class="review__pager-link review__pager-link--newer card fx-lift" href={`/reviews/${newer.slug}/`}>
+							<span class="review__pager-label">Newer →</span>
+							<span class="review__pager-title">{newer.title}</span>
 						</a>
 					)
 				}
@@ -297,7 +295,7 @@ const hasVerdictDetails = verdict && (verdict.pros.length > 0 || verdict.cons.le
 
 	.review__layout {
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) minmax(16rem, 23rem);
+		grid-template-columns: minmax(0, 1fr) minmax(18rem, 28rem);
 		gap: clamp(2rem, 5vw, 4rem);
 		align-items: start;
 	}
@@ -417,7 +415,7 @@ const hasVerdictDetails = verdict && (verdict.pros.length > 0 || verdict.cons.le
 
 	.gallery__grid {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr));
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
 		gap: 0.75rem;
 		margin: 0;
 		padding: 0;
@@ -554,7 +552,7 @@ const hasVerdictDetails = verdict && (verdict.pros.length > 0 || verdict.cons.le
 		padding: 1rem 1.15rem;
 	}
 
-	.review__pager-link--older {
+	.review__pager-link--newer {
 		grid-column: 2;
 		text-align: right;
 	}
@@ -755,7 +753,7 @@ const hasVerdictDetails = verdict && (verdict.pros.length > 0 || verdict.cons.le
 			grid-template-columns: 1fr;
 		}
 
-		.review__pager-link--older {
+		.review__pager-link--newer {
 			grid-column: 1;
 		}
 	}

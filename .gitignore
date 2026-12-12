@@ -206,3 +206,5 @@ dist
 /src/reviews/sample2/
 /src/reviews/sample3/
 /src/reviews/template/
+# Local Claude settings
+.claude/
