@@ -1,47 +1,47 @@
-:root {
-	--bg: linear-gradient(135deg, rgba(10, 10, 10, 1) 0%, rgba(65, 29, 79, 1) 50%, rgba(0, 0, 0, 1) 100%);
-	--text: #f5f5f5;
-	--text-muted: #a3a3a3;
-
-	/* Motion + effects shared by every page (see the "Motion" section below). */
-	--ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-	--dur-fast: 0.2s;
-	--dur-base: 0.35s;
-	--dur-slow: 0.6s;
-	--dur-reveal: 0.85s;
-	--accent: #3fd1b3;
-	--accent-glow: rgba(63, 209, 179, 0.75);
-	--glow: rgba(168, 85, 247, 0.5);
-	--surface-border: rgba(255, 255, 255, 0.09);
-	--surface-border-hover: rgba(255, 255, 255, 0.22);
-}
-
 /* ==========================================================================
    Fonts
+   Inter for reading, JetBrains Mono for headings, labels, dates and prices.
+   Both are single variable files (only the subsets a page uses get fetched).
    ========================================================================== */
 
-@font-face {
-	font-family: 'JetBrains Mono';
-	src: url('/fonts/jetbrains-mono/JetBrainsMono-Regular.woff2') format('woff2');
-	font-weight: 400;
-	font-style: normal;
-	font-display: swap;
-}
+@import '@fontsource-variable/inter/wght.css';
+@import '@fontsource-variable/jetbrains-mono/wght.css';
 
-@font-face {
-	font-family: 'JetBrains Mono Bold';
-	src: url('/fonts/jetbrains-mono/JetBrainsMono-Bold.woff2') format('woff2');
-	font-weight: 700;
-	font-style: normal;
-	font-display: swap;
-}
+:root {
+	/* One background system for every page: a near-black base with two soft glows. */
+	--bg: #0d0a11;
+	--bg-raised: #15111b;
+	--glow-purple: rgba(110, 52, 140, 0.42);
+	--glow-teal: rgba(30, 130, 112, 0.22);
 
-@font-face {
-	font-family: 'JetBrains Mono Thin';
-	src: url('/fonts/jetbrains-mono/JetBrainsMono-Thin.woff2') format('woff2');
-	font-weight: 700;
-	font-style: normal;
-	font-display: swap;
+	--text: #f3f1f6;
+	/* Muted text stays above 7:1 contrast on --bg. */
+	--text-muted: #b7b0c0;
+	--text-faint: #8a8394;
+
+	--accent: #3fd1b3;
+	--accent-soft: rgba(63, 209, 179, 0.14);
+	--accent-glow: rgba(63, 209, 179, 0.6);
+	--glow: rgba(150, 80, 220, 0.45);
+
+	--surface: rgba(255, 255, 255, 0.035);
+	--surface-hover: rgba(255, 255, 255, 0.06);
+	--surface-border: rgba(255, 255, 255, 0.09);
+	--surface-border-hover: rgba(255, 255, 255, 0.2);
+
+	--font-sans: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+	--font-mono: 'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', Consolas, monospace;
+
+	--radius: 16px;
+	--radius-sm: 10px;
+	--page-pad: clamp(1.25rem, 5vw, 4.5rem);
+	--page-max: 72rem;
+
+	--ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+	--dur-fast: 0.18s;
+	--dur-base: 0.3s;
+	--dur-slow: 0.5s;
+	--dur-reveal: 0.55s;
 }
 
 /* ==========================================================================
@@ -57,20 +57,20 @@
 html {
 	color-scheme: dark;
 	scroll-behavior: smooth;
-	scroll-padding-top: 4rem;
+	scroll-padding-top: 5rem;
 }
 
 body {
 	margin: 0;
 	min-height: 100dvh;
-	font-family:
-		system-ui,
-		-apple-system,
-		BlinkMacSystemFont,
-		'Segoe UI',
-		Roboto,
-		sans-serif;
-	background: var(--bg);
+	font-family: var(--font-sans);
+	font-size: 1rem;
+	line-height: 1.6;
+	background-color: var(--bg);
+	background-image:
+		radial-gradient(ellipse 60% 45% at 85% -5%, var(--glow-purple), transparent 70%),
+		radial-gradient(ellipse 55% 40% at 0% 45%, var(--glow-teal), transparent 70%),
+		radial-gradient(ellipse 60% 45% at 100% 100%, rgba(110, 52, 140, 0.25), transparent 70%);
 	background-attachment: fixed;
 	color: var(--text);
 	-webkit-font-smoothing: antialiased;
@@ -82,93 +82,201 @@ a {
 	text-decoration: none;
 }
 
-/* Film grain. body::before is one fixed layer over the whole page. The surfaces
-   below paint their own opaque background (hiding that layer), so they carry
-   their own. Keep this list to elements that are actually positioned: a
-   generic `main::before` is anchored to the viewport instead of <main> on any
-   page where <main> isn't positioned, which doubles the grain and cuts off. */
-body::before,
-.site-header::before,
-#main::before,
-#page-content::before {
+img,
+video {
+	max-width: 100%;
+}
+
+:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 3px;
+}
+
+/* Film grain: one fixed layer over the whole page. */
+body::before {
 	content: '';
-	position: absolute;
+	position: fixed;
 	inset: 0;
-	z-index: 1;
+	z-index: 0;
 	pointer-events: none;
-	opacity: 0.11;
+	opacity: 0.08;
 	background-image: url('/noise.svg');
-	background-repeat: repeat;
 	background-size: 180px 180px;
 }
 
-body::before {
+.visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
+}
+
+.skip-link {
 	position: fixed;
-	z-index: 0;
+	top: 0.75rem;
+	left: 0.75rem;
+	z-index: 100;
+	padding: 0.6rem 1rem;
+	border-radius: var(--radius-sm);
+	background: var(--accent);
+	color: #06110e;
+	font-weight: 600;
+	transform: translateY(-200%);
+}
+
+.skip-link:focus-visible {
+	transform: none;
 }
 
 /* ==========================================================================
-   Motion + effects, shared by every page
-   [data-reveal]   scroll-in entrance (script: components/Motion.astro)
-   .fx-lift        rises and glows on hover / keyboard focus
-   .fx-spotlight   soft light that follows the cursor ([data-spotlight])
-   .btn            the outlined button used in the header, hero, and footer
+   Shared building blocks
    ========================================================================== */
 
-/* Entrance. Nothing is hidden unless JS added html.js, so a failed script never
-   leaves an empty page. Variants: (default) rise + settle, "fade" for text and
-   very tall blocks, "line" for rules that draw in. */
-html.js [data-reveal] {
-	animation: reveal-up var(--dur-reveal) var(--ease-out) both paused;
+/* Small mono label used above headings ("// about", "~/regan"). */
+.eyebrow {
+	display: inline-block;
+	margin: 0 0 0.75rem;
+	font-family: var(--font-mono);
+	font-size: 0.8rem;
+	font-weight: 500;
+	letter-spacing: 0.02em;
+	color: var(--accent);
 }
 
-html.js [data-reveal='fade'] {
-	animation-name: reveal-fade;
+.section {
+	position: relative;
+	z-index: 1;
+	width: min(100% - 2 * var(--page-pad), var(--page-max));
+	margin-inline: auto;
+	padding-block: clamp(3.5rem, 9vh, 6.5rem);
+	scroll-margin-top: 4.5rem;
 }
 
-html.js [data-reveal='line'] {
-	animation-name: reveal-line;
+.section__title {
+	margin: 0 0 clamp(1.5rem, 3vh, 2.25rem);
+	font-family: var(--font-mono);
+	font-size: clamp(1.6rem, 3vw, 2.4rem);
+	font-weight: 600;
+	letter-spacing: -0.03em;
+	line-height: 1.15;
+}
+
+.card {
+	border: 1px solid var(--surface-border);
+	border-radius: var(--radius);
+	background: var(--surface);
+}
+
+.chip-list {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.45rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.chip {
+	display: inline-flex;
+	align-items: center;
+	padding: 0.3rem 0.65rem;
+	border: 1px solid var(--surface-border);
+	border-radius: 999px;
+	background: var(--surface);
+	font-family: var(--font-mono);
+	font-size: 0.75rem;
+	line-height: 1.2;
+	color: var(--text-muted);
+	white-space: nowrap;
+}
+
+.btn {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.55rem;
+	padding: 0.7rem 1.2rem;
+	font-family: var(--font-mono);
+	font-size: 0.875rem;
+	font-weight: 600;
+	line-height: 1;
+	color: var(--text);
+	border: 1px solid var(--surface-border-hover);
+	border-radius: var(--radius-sm);
+	background: var(--surface);
+	cursor: pointer;
+	transition:
+		background-color var(--dur-fast) ease,
+		border-color var(--dur-fast) ease,
+		transform var(--dur-base) var(--ease-out),
+		box-shadow var(--dur-base) var(--ease-out);
+}
+
+.btn--primary {
+	border-color: transparent;
+	background: var(--accent);
+	color: #06110e;
+}
+
+.btn__arrow {
+	display: inline-block;
+	transition: transform var(--dur-base) var(--ease-out);
+}
+
+.btn:is(:hover, :focus-visible) .btn__arrow {
+	transform: translateX(3px);
+}
+
+@media (hover: hover) {
+	.btn:hover {
+		background-color: var(--surface-hover);
+		border-color: rgba(255, 255, 255, 0.32);
+		transform: translateY(-2px);
+		box-shadow: 0 10px 24px -14px var(--glow);
+	}
+
+	.btn--primary:hover {
+		background-color: #5ee0c5;
+		border-color: transparent;
+		box-shadow: 0 10px 28px -12px var(--accent-glow);
+	}
+}
+
+/* Text link with the accent underline sweep. */
+.link {
+	position: relative;
+	color: var(--text-muted);
+	transition: color var(--dur-fast) ease;
+}
+
+.link::after {
+	content: '';
+	position: absolute;
+	right: 0;
+	bottom: -0.15em;
+	left: 0;
+	height: 1px;
+	background: var(--accent);
+	transform: scaleX(0);
 	transform-origin: left center;
+	transition: transform var(--dur-base) var(--ease-out);
 }
 
-html.js [data-reveal].is-visible {
-	animation-play-state: running;
+.link:is(:hover, :focus-visible) {
+	color: var(--text);
 }
 
-@keyframes reveal-up {
-	from {
-		opacity: 0;
-		transform: translateY(28px) scale(0.97);
-	}
-	to {
-		opacity: 1;
-		transform: none;
-	}
+.link:is(:hover, :focus-visible)::after {
+	transform: scaleX(1);
 }
 
-@keyframes reveal-fade {
-	from {
-		opacity: 0;
-		transform: translateY(18px);
-	}
-	to {
-		opacity: 1;
-		transform: none;
-	}
-}
-
-@keyframes reveal-line {
-	from {
-		opacity: 0;
-		transform: scaleX(0);
-	}
-	to {
-		opacity: 1;
-		transform: scaleX(1);
-	}
-}
-
-/* Hover: the surface lifts, its border brightens and a purple glow blooms. */
+/* Hover lift for cards and media. */
 .fx-lift {
 	transition:
 		transform var(--dur-slow) var(--ease-out),
@@ -176,98 +284,45 @@ html.js [data-reveal].is-visible {
 		box-shadow var(--dur-slow) var(--ease-out);
 }
 
-.fx-lift:focus-visible {
-	transform: translateY(-6px);
-	border-color: var(--surface-border-hover);
-	box-shadow:
-		0 30px 50px -24px var(--glow),
-		0 12px 30px -18px rgba(0, 0, 0, 0.8);
-	outline: 2px solid rgba(255, 255, 255, 0.55);
-	outline-offset: 4px;
-}
-
 @media (hover: hover) {
 	.fx-lift:hover {
-		transform: translateY(-6px);
+		transform: translateY(-4px);
 		border-color: var(--surface-border-hover);
-		box-shadow:
-			0 30px 50px -24px var(--glow),
-			0 12px 30px -18px rgba(0, 0, 0, 0.8);
+		box-shadow: 0 26px 46px -26px var(--glow);
 	}
 }
 
-/* Hover: a soft light under the cursor. --mx / --my are set by Motion.astro. */
-.fx-spotlight {
-	--mx: 50%;
-	--my: 50%;
-	position: relative;
-}
-
-.fx-spotlight::before {
-	content: '';
-	position: absolute;
-	inset: 0;
-	z-index: 2;
-	border-radius: inherit;
-	pointer-events: none;
-	opacity: 0;
-	background: radial-gradient(
-		340px circle at var(--mx) var(--my),
-		rgba(255, 255, 255, 0.11),
-		transparent 62%
-	);
-	transition: opacity var(--dur-base) ease;
-}
-
-.fx-spotlight:focus-visible::before {
-	opacity: 1;
-}
-
-@media (hover: hover) {
-	.fx-spotlight:hover::before {
-		opacity: 1;
-	}
-}
-
-.btn {
-	display: inline-flex;
-	flex-wrap: nowrap;
-	align-items: center;
-	justify-content: center;
-	gap: 0.55rem;
-	padding: 0.5rem 1.125rem;
-	font-size: 0.875rem;
-	font-weight: 500;
-	line-height: 1;
-	color: var(--text-muted);
-	border: 1px solid rgba(255, 255, 255, 0.12);
-	border-radius: 8px;
-	background: transparent;
-	transition:
-		color var(--dur-fast) ease,
-		background-color var(--dur-fast) ease,
-		border-color var(--dur-fast) ease,
-		transform var(--dur-base) var(--ease-out),
-		box-shadow var(--dur-base) var(--ease-out);
-}
-
-.btn:focus-visible {
-	color: var(--text);
-	background-color: rgba(255, 255, 255, 0.04);
+.fx-lift:focus-visible {
+	transform: translateY(-4px);
 	border-color: var(--surface-border-hover);
-	transform: translateY(-2px);
-	box-shadow: 0 10px 24px -14px var(--glow);
-	outline: 2px solid rgba(255, 255, 255, 0.55);
-	outline-offset: 3px;
 }
 
-@media (hover: hover) {
-	.btn:hover {
-		color: var(--text);
-		background-color: rgba(255, 255, 255, 0.04);
-		border-color: var(--surface-border-hover);
-		transform: translateY(-2px);
-		box-shadow: 0 10px 24px -14px var(--glow);
+/* ==========================================================================
+   Entrance motion (script: components/Motion.astro)
+   Nothing is hidden unless JS added html.js. Things already on screen when the
+   page loads get .is-instant and appear almost immediately.
+   ========================================================================== */
+
+html.js [data-reveal] {
+	animation: reveal-up var(--dur-reveal) var(--ease-out) both paused;
+}
+
+html.js [data-reveal].is-visible {
+	animation-play-state: running;
+}
+
+html.js [data-reveal].is-instant {
+	animation-duration: 0.3s;
+}
+
+@keyframes reveal-up {
+	from {
+		opacity: 0;
+		transform: translateY(14px);
+	}
+	to {
+		opacity: 1;
+		transform: none;
 	}
 }
 
@@ -280,15 +335,15 @@ html.js [data-reveal].is-visible {
 		animation: none !important;
 	}
 
-	.fx-lift,
-	.btn {
-		transition: none !important;
+	*,
+	*::before,
+	*::after {
+		transition-duration: 0s !important;
 	}
 
 	.fx-lift:hover,
 	.fx-lift:focus-visible,
-	.btn:hover,
-	.btn:focus-visible {
+	.btn:hover {
 		transform: none;
 	}
 }

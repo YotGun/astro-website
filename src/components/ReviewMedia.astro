@@ -1,14 +1,25 @@
 ---
-import { Image } from 'astro:assets';
+import { Picture } from 'astro:assets';
 import type { ReviewMedia } from '../lib/reviews';
 
 interface Props {
 	media: ReviewMedia;
-	width: number;
+	/** Widths to generate, so phones download a smaller file. */
+	widths: number[];
+	/** How wide the image is shown, e.g. "(max-width: 860px) 100vw, 22rem". */
+	sizes: string;
+	alt?: string;
 	loading?: 'eager' | 'lazy';
+	fetchpriority?: 'high' | 'auto';
 }
 
-const { media, width, loading = 'lazy' } = Astro.props;
+const { media, widths, sizes, alt = '', loading = 'lazy', fetchpriority = 'auto' } = Astro.props;
+
+// Never upscale: keep only widths the original can fill (or its own width if it's tiny).
+const imageWidths =
+	media.type === 'image'
+		? widths.filter((w) => w <= media.image.width).concat(widths.every((w) => w > media.image.width) ? [media.image.width] : [])
+		: [];
 ---
 
 {
@@ -27,6 +38,15 @@ const { media, width, loading = 'lazy' } = Astro.props;
 			tabindex="-1"
 		/>
 	) : (
-		<Image src={media.image} alt="" width={width} loading={loading} decoding="async" />
+		<Picture
+			src={media.image}
+			alt={alt}
+			widths={imageWidths}
+			sizes={sizes}
+			formats={['avif', 'webp']}
+			loading={loading}
+			decoding="async"
+			fetchpriority={fetchpriority}
+		/>
 	)
 }

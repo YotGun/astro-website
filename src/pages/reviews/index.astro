@@ -8,88 +8,258 @@ import { getReviews } from '../../lib/reviews';
 // Newest first (see src/lib/reviews.ts). Content lives in src/reviews/<url>/.
 const reviews = getReviews();
 
+// Categories in order of how many reviews they have, "Other" last.
+const counts = new Map<string, number>();
+for (const review of reviews) counts.set(review.category, (counts.get(review.category) ?? 0) + 1);
+const categories = [...counts.entries()].sort(
+	(a, b) => Number(a[0] === 'Other') - Number(b[0] === 'Other') || b[1] - a[1] || a[0].localeCompare(b[0]),
+);
+
+const priceValue = (price: string | null) => (price ? Number(price.replace(/[^0-9.]/g, '')) : '');
+
 const title = `Reviews | ${SITE_TITLE}`;
-const description = "My own reviews of products and anything else I've tried.";
+const description = "Honest reviews of keyboards, mice, audio gear and anything else I've used long enough to have opinions on.";
 ---
 
 <PageLayout title={title} description={description}>
-	<h1 class="reviews__title" data-reveal>Reviews</h1>
-	<p class="reviews__subtitle" data-reveal>Products and other things I've tried. No particular category.</p>
-	<div class="reviews__rule" data-reveal="line" aria-hidden="true"></div>
+	<header class="reviews__intro" data-reveal>
+		<p class="eyebrow">// reviews</p>
+		<h1 class="reviews__title">Gear I've actually used</h1>
+		<p class="reviews__subtitle">
+			Keyboards, mice, audio and whatever else ends up on my desk. Rated out of 10, prices in CAD.
+			<a class="link reviews__rss" href="/rss.xml">Follow via RSS</a>
+		</p>
+	</header>
 
 	{
 		reviews.length === 0 ? (
-			<p class="reviews__empty" data-reveal>No reviews yet. Check back soon!</p>
+			<p class="reviews__empty">No reviews yet. Check back soon!</p>
 		) : (
-			<ul class="reviews__grid" role="list">
-				{reviews.map((review, index) => (
-					<li class="reviews__item" data-reveal>
-						<a class="review-card fx-lift" href={`/reviews/${review.slug}/`}>
-							<div class="review-card__media">
-								<ReviewMedia media={review.thumbnail} width={800} loading={index < 6 ? 'eager' : 'lazy'} />
-							</div>
-							<div class="review-card__body">
-								<h2 class="review-card__title">{review.title}</h2>
-								{review.rating !== null && <Rating rating={review.rating} scale={2} />}
-								<div class="review-card__meta">
-									<time class="review-card__date" datetime={review.date}>
-										{review.dateLabel}
-									</time>
-									<span class="review-card__end">
-										{review.price && <span class="review-card__price">{review.price}</span>}
-										<span class="review-card__arrow" aria-hidden="true">
-											→
-										</span>
-									</span>
+			<>
+				<div class="reviews__toolbar" data-reveal data-reviews-toolbar>
+					<div class="reviews__filters" role="group" aria-label="Filter by category">
+						<button type="button" class="reviews__filter" aria-pressed="true" data-filter="all">
+							All <span class="reviews__filter-count">{reviews.length}</span>
+						</button>
+						{categories.map(([category, count]) => (
+							<button type="button" class="reviews__filter" aria-pressed="false" data-filter={category}>
+								{category} <span class="reviews__filter-count">{count}</span>
+							</button>
+						))}
+					</div>
+					<label class="reviews__sort">
+						<span>Sort</span>
+						<select data-sort>
+							<option value="date">Newest</option>
+							<option value="rating">Highest rated</option>
+							<option value="price-asc">Price: low to high</option>
+							<option value="price-desc">Price: high to low</option>
+						</select>
+					</label>
+				</div>
+
+				<p class="visually-hidden" aria-live="polite" data-reviews-status />
+
+				<ul class="reviews__grid" role="list" data-reviews-grid>
+					{reviews.map((review, index) => (
+						<li
+							class="reviews__item"
+							data-reveal
+							data-category={review.category}
+							data-date={review.date}
+							data-rating={review.rating ?? ''}
+							data-price={priceValue(review.price)}
+						>
+							<a class="review-card fx-lift" href={`/reviews/${review.slug}/`}>
+								<div class="review-card__media">
+									<ReviewMedia
+										media={review.thumbnail}
+										widths={[400, 640, 900]}
+										sizes="(max-width: 700px) 100vw, (max-width: 1100px) 50vw, 24rem"
+										loading={index < 3 ? 'eager' : 'lazy'}
+									/>
+									<span class="review-card__category">{review.category}</span>
 								</div>
-							</div>
-						</a>
-					</li>
-				))}
-			</ul>
+								<div class="review-card__body">
+									<h2 class="review-card__title">{review.title}</h2>
+									{review.rating !== null && <Rating rating={review.rating} scale={2} />}
+									{review.excerpt && <p class="review-card__excerpt">{review.excerpt}</p>}
+									<div class="review-card__meta">
+										<time datetime={review.date}>{review.dateLabel}</time>
+										{review.price && <span class="review-card__price">{review.price}</span>}
+									</div>
+								</div>
+							</a>
+						</li>
+					))}
+				</ul>
+			</>
 		)
 	}
 </PageLayout>
 
+<script>
+	const toolbar = document.querySelector<HTMLElement>('[data-reviews-toolbar]');
+	const grid = document.querySelector<HTMLElement>('[data-reviews-grid]');
+	const status = document.querySelector<HTMLElement>('[data-reviews-status]');
+
+	if (toolbar && grid) {
+		const items = [...grid.querySelectorAll<HTMLElement>('.reviews__item')];
+		const filters = [...toolbar.querySelectorAll<HTMLButtonElement>('[data-filter]')];
+		const sort = toolbar.querySelector<HTMLSelectElement>('[data-sort]')!;
+
+		// Items without a value (no rating / no price) always sort to the end.
+		const num = (el: HTMLElement, key: string, missing: number) =>
+			el.dataset[key] ? Number(el.dataset[key]) : missing;
+
+		const comparators: Record<string, (a: HTMLElement, b: HTMLElement) => number> = {
+			date: (a, b) => b.dataset.date!.localeCompare(a.dataset.date!),
+			rating: (a, b) => num(b, 'rating', -1) - num(a, 'rating', -1),
+			'price-asc': (a, b) => num(a, 'price', Infinity) - num(b, 'price', Infinity),
+			'price-desc': (a, b) => num(b, 'price', -1) - num(a, 'price', -1),
+		};
+
+		let category = 'all';
+
+		const apply = () => {
+			const sorted = [...items].sort((a, b) => comparators[sort.value](a, b) || comparators.date(a, b));
+			let shown = 0;
+			for (const item of sorted) {
+				const match = category === 'all' || item.dataset.category === category;
+				item.hidden = !match;
+				if (match) shown++;
+				grid.append(item);
+			}
+			if (status) status.textContent = `Showing ${shown} review${shown === 1 ? '' : 's'}`;
+		};
+
+		filters.forEach((button) =>
+			button.addEventListener('click', () => {
+				category = button.dataset.filter!;
+				filters.forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
+				apply();
+			}),
+		);
+		sort.addEventListener('change', apply);
+	}
+</script>
+
 <style>
 	/* ---------- Intro ---------- */
 
+	.reviews__intro {
+		max-width: 46rem;
+		margin-bottom: 2rem;
+	}
+
 	.reviews__title {
-		margin: 0 0 0.7rem;
-		font-family: 'JetBrains Mono', monospace;
-		font-size: clamp(2rem, 4.4vw, 3.4rem);
-		font-style: italic;
-		font-weight: 400;
-		letter-spacing: -0.02em;
-		line-height: 1.15;
-		color: var(--text);
+		margin: 0 0 0.75rem;
+		font-family: var(--font-mono);
+		font-size: clamp(2rem, 4.6vw, 3.25rem);
+		font-weight: 650;
+		letter-spacing: -0.04em;
+		line-height: 1.1;
 	}
 
 	.reviews__subtitle {
 		margin: 0;
-		font-family: 'JetBrains Mono Thin', monospace;
-		font-size: clamp(0.92rem, 1.2vw, 1.1rem);
-		line-height: 1.6;
+		font-size: clamp(1rem, 1.3vw, 1.1rem);
 		color: var(--text-muted);
 	}
 
-	.reviews__rule {
-		height: 1px;
-		margin: 1.75rem 0 2.5rem;
-		background: linear-gradient(90deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0.04));
+	.reviews__rss {
+		margin-left: 0.35rem;
+		color: var(--accent);
+		white-space: nowrap;
 	}
 
 	.reviews__empty {
-		font-family: 'JetBrains Mono Thin', monospace;
 		color: var(--text-muted);
+	}
+
+	/* ---------- Toolbar ---------- */
+
+	.reviews__toolbar {
+		display: none;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem;
+		margin-bottom: 1.75rem;
+		padding-bottom: 1.25rem;
+		border-bottom: 1px solid var(--surface-border);
+	}
+
+	/* The controls need JS, so they only appear when it's running. */
+	:global(html.js) .reviews__toolbar {
+		display: flex;
+	}
+
+	.reviews__filters {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+	}
+
+	.reviews__filter {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.45rem;
+		padding: 0.5rem 0.85rem;
+		border: 1px solid var(--surface-border);
+		border-radius: 999px;
+		background: var(--surface);
+		font-family: var(--font-mono);
+		font-size: 0.8rem;
+		color: var(--text-muted);
+		cursor: pointer;
+		transition:
+			color var(--dur-fast) ease,
+			background-color var(--dur-fast) ease,
+			border-color var(--dur-fast) ease;
+	}
+
+	.reviews__filter:hover {
+		color: var(--text);
+		border-color: var(--surface-border-hover);
+	}
+
+	.reviews__filter[aria-pressed='true'] {
+		border-color: transparent;
+		background: var(--accent);
+		color: #06110e;
+	}
+
+	.reviews__filter-count {
+		opacity: 0.6;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.reviews__sort {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.6rem;
+		font-family: var(--font-mono);
+		font-size: 0.8rem;
+		color: var(--text-faint);
+	}
+
+	.reviews__sort select {
+		padding: 0.5rem 0.75rem;
+		border: 1px solid var(--surface-border);
+		border-radius: var(--radius-sm);
+		background: var(--bg-raised);
+		color: var(--text);
+		font: inherit;
+		cursor: pointer;
 	}
 
 	/* ---------- Grid ---------- */
 
 	.reviews__grid {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
-		gap: clamp(1.1rem, 2.4vw, 1.75rem);
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 18.5rem), 1fr));
+		gap: clamp(1rem, 2.2vw, 1.5rem);
 		margin: 0;
 		padding: 0;
 		list-style: none;
@@ -99,8 +269,11 @@ const description = "My own reviews of products and anything else I've tried.";
 		display: flex;
 	}
 
-	/* ---------- Card ----------
-	   Lift and glow come from .fx-lift (global.css). */
+	.reviews__item[hidden] {
+		display: none;
+	}
+
+	/* ---------- Card ---------- */
 
 	.review-card {
 		display: flex;
@@ -108,16 +281,15 @@ const description = "My own reviews of products and anything else I've tried.";
 		width: 100%;
 		overflow: hidden;
 		border: 1px solid var(--surface-border);
-		border-radius: 16px;
-		background: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.02));
-		box-shadow: 0 12px 30px -20px rgba(0, 0, 0, 0.8);
+		border-radius: var(--radius);
+		background: var(--surface);
 	}
 
 	.review-card__media {
+		position: relative;
 		aspect-ratio: 4 / 3;
 		overflow: hidden;
-		background: #140e18;
-		border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+		background: var(--bg-raised);
 	}
 
 	.review-card__media :global(:is(img, video)) {
@@ -125,30 +297,53 @@ const description = "My own reviews of products and anything else I've tried.";
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
-		transition: transform 0.9s var(--ease-out);
+		transition: transform 0.8s var(--ease-out);
+	}
+
+	.review-card:is(:hover, :focus-visible) .review-card__media :global(:is(img, video)) {
+		transform: scale(1.05);
+	}
+
+	.review-card__category {
+		position: absolute;
+		top: 0.75rem;
+		left: 0.75rem;
+		padding: 0.3rem 0.6rem;
+		border-radius: 999px;
+		background: rgba(13, 10, 17, 0.75);
+		backdrop-filter: blur(6px);
+		font-family: var(--font-mono);
+		font-size: 0.7rem;
+		color: var(--text);
 	}
 
 	.review-card__body {
 		display: flex;
 		flex: 1;
 		flex-direction: column;
-		gap: 0.9rem;
-		padding: 1.15rem 1.3rem 1.3rem;
+		gap: 0.75rem;
+		padding: 1.1rem 1.25rem 1.25rem;
 	}
 
 	.review-card__title {
+		margin: 0;
+		font-family: var(--font-mono);
+		font-size: 1.05rem;
+		font-weight: 600;
+		letter-spacing: -0.02em;
+		line-height: 1.35;
+	}
+
+	.review-card__excerpt {
 		display: -webkit-box;
 		margin: 0;
 		overflow: hidden;
-		font-family: 'JetBrains Mono', monospace;
-		font-size: 1.05rem;
-		font-weight: 400;
-		letter-spacing: -0.01em;
-		line-height: 1.4;
-		color: var(--text);
+		font-size: 0.9rem;
+		line-height: 1.55;
+		color: var(--text-muted);
 		-webkit-box-orient: vertical;
-		-webkit-line-clamp: 2;
-		line-clamp: 2;
+		-webkit-line-clamp: 3;
+		line-clamp: 3;
 	}
 
 	.review-card__meta {
@@ -156,98 +351,17 @@ const description = "My own reviews of products and anything else I've tried.";
 		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
-		gap: 0.5rem 1.6rem;
+		gap: 0.5rem 1rem;
 		margin-top: auto;
-	}
-
-	/* Right side of the row. The price sits flush with the card's right edge; the arrow is
-	   taken out of the layout (absolute, same edge) so it never pushes the price. On hover the
-	   arrow fades in and the price slides left to make room for it. The row's column gap is
-	   wider than that slide, so a price that would collide with the date wraps to its own
-	   line first. */
-	.review-card__end {
-		position: relative;
-		display: inline-flex;
-		align-items: center;
-		min-height: 1rem;
-		margin-left: auto;
+		padding-top: 0.75rem;
+		border-top: 1px solid var(--surface-border);
+		font-family: var(--font-mono);
+		font-size: 0.78rem;
+		color: var(--text-faint);
 	}
 
 	.review-card__price {
-		font-family: 'JetBrains Mono', monospace;
-		font-size: 0.78rem;
-		line-height: 1;
-		white-space: nowrap;
 		color: var(--text);
-		opacity: 0.85;
 		font-variant-numeric: tabular-nums;
-		transition: transform var(--dur-base) var(--ease-out);
-	}
-
-	.review-card__date {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.6rem;
-		font-family: 'JetBrains Mono Thin', monospace;
-		font-size: 0.84rem;
-		letter-spacing: 0.01em;
-		color: var(--text-muted);
-	}
-
-	.review-card__date::before {
-		content: '';
-		flex: none;
-		width: 6px;
-		height: 6px;
-		border-radius: 50%;
-		background: var(--accent);
-		box-shadow: 0 0 10px var(--accent-glow);
-	}
-
-	.review-card__arrow {
-		position: absolute;
-		top: 50%;
-		right: 0;
-		translate: 0 -50%;
-		font-family: 'JetBrains Mono', monospace;
-		font-size: 1rem;
-		line-height: 1;
-		color: var(--text-muted);
-		opacity: 0;
-		transform: translateX(-8px);
-		transition:
-			opacity var(--dur-base) ease,
-			transform var(--dur-base) var(--ease-out),
-			color var(--dur-base) ease;
-	}
-
-	.review-card:is(:hover, :focus-visible) .review-card__media :global(:is(img, video)) {
-		transform: scale(1.07);
-	}
-
-	.review-card:is(:hover, :focus-visible) .review-card__arrow {
-		opacity: 1;
-		transform: none;
-		color: var(--text);
-	}
-
-	.review-card:is(:hover, :focus-visible) .review-card__price {
-		transform: translateX(-1.5rem);
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.review-card__arrow,
-		.review-card__price,
-		.review-card__media :global(:is(img, video)) {
-			transition: none !important;
-		}
-
-		.review-card:is(:hover, :focus-visible) .review-card__media :global(:is(img, video)) {
-			transform: none;
-		}
-
-		.review-card__arrow {
-			transform: none;
-		}
 	}
 </style>

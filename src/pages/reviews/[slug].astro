@@ -1,5 +1,6 @@
 ---
 import type { InferGetStaticPropsType } from 'astro';
+import { getImage } from 'astro:assets';
 import ReviewMedia from '../../components/ReviewMedia.astro';
 import Rating from '../../components/Rating.astro';
 import PageLayout from '../../layouts/PageLayout.astro';
@@ -8,114 +9,322 @@ import { getReviews } from '../../lib/reviews';
 
 // One page per folder in src/reviews/ (the folder name is the URL).
 export function getStaticPaths() {
-	return getReviews().map((review) => ({
+	const reviews = getReviews();
+	return reviews.map((review, index) => ({
 		params: { slug: review.slug },
-		props: { review },
+		props: {
+			review,
+			// Reviews are newest first, so the previous entry is the newer one.
+			newer: reviews[index - 1] ? { slug: reviews[index - 1].slug, title: reviews[index - 1].title } : null,
+			older: reviews[index + 1] ? { slug: reviews[index + 1].slug, title: reviews[index + 1].title } : null,
+		},
 	}));
 }
 
 type Props = InferGetStaticPropsType<typeof getStaticPaths>;
 
-const { review } = Astro.props;
-const { Content } = review;
+const { review, newer, older } = Astro.props;
+const { Content, verdict } = review;
+
+// Social preview: the review's own thumbnail (videos fall back to the site image).
+const ogImage =
+	review.thumbnail.type === 'image'
+		? (await getImage({ src: review.thumbnail.image, width: 1200, height: 630, fit: 'cover', format: 'jpg' })).src
+		: undefined;
+
+const pageURL = new URL(Astro.url.pathname, Astro.site).href;
+const jsonLd = {
+	'@context': 'https://schema.org',
+	'@type': 'Review',
+	name: review.title,
+	url: pageURL,
+	datePublished: review.date,
+	description: review.description,
+	author: { '@type': 'Person', name: 'Regan Ng', url: Astro.site?.href },
+	itemReviewed: { '@type': 'Product', name: review.title, category: review.category },
+	...(review.rating !== null && {
+		reviewRating: { '@type': 'Rating', ratingValue: review.rating, bestRating: 10, worstRating: 0 },
+	}),
+};
+
+const hasVerdictDetails = verdict && (verdict.pros.length > 0 || verdict.cons.length > 0);
 ---
 
-<PageLayout title={`${review.title} | Reviews | ${SITE_TITLE}`} description={review.description}>
-	<a class="review__back" href="/reviews/" data-reveal>
+<PageLayout
+	title={`${review.title} | Reviews | ${SITE_TITLE}`}
+	description={review.description}
+	image={ogImage}
+	type="article"
+	jsonLd={jsonLd}
+>
+	<a class="review__back link" href="/reviews/">
 		<span aria-hidden="true">←</span> All reviews
 	</a>
 
+	<header class="review__header" data-reveal>
+		<p class="eyebrow">// {review.category.toLowerCase()}</p>
+		<h1 class="review__title">{review.title}</h1>
+		<p class="review__meta">
+			<time datetime={review.date}>{review.dateLabel}</time>
+			<span aria-hidden="true">·</span>
+			<span>{review.readingMinutes} min read</span>
+		</p>
+	</header>
+
 	<div class="review__layout">
-		<aside class:list={['review__aside', { 'review__aside--tall': review.pictures.length > 0 }]} data-reveal>
-			<div class="review__cover fx-lift">
-				<ReviewMedia media={review.thumbnail} width={1000} loading="eager" />
+		<aside class="review__aside" data-reveal>
+			<div class="review__cover">
+				<ReviewMedia
+					media={review.thumbnail}
+					widths={[480, 800, 1100]}
+					sizes="(max-width: 900px) 100vw, 24rem"
+					alt={review.title}
+					loading="eager"
+					fetchpriority="high"
+				/>
 			</div>
-			{
-				review.rating !== null && (
-					<div class="review__rating">
-						<Rating rating={review.rating} scale={2} />
-					</div>
-				)
-			}
-			<p class="review__posted">
-				<span class="review__posted-label">Posted</span>
-				<time datetime={review.date}>{review.dateLabel}</time>
-				{review.price && <span class="review__price">{review.price}</span>}
-			</p>
-			{
-				review.pictures.length > 0 && (
-					<div class="review__pictures">
-						{review.pictures.map((picture) => (
-							<div class="review__picture fx-lift">
-								<ReviewMedia media={picture} width={1000} loading="lazy" />
+
+			<section class="verdict card" aria-label="Verdict">
+				<dl class="verdict__facts">
+					{
+						review.rating !== null && (
+							<div>
+								<dt>Rating</dt>
+								<dd>
+									<Rating rating={review.rating} scale={2} />
+								</dd>
 							</div>
-						))}
-					</div>
-				)
-			}
+						)
+					}
+					{
+						review.price && (
+							<div>
+								<dt>Paid</dt>
+								<dd class="verdict__price">{review.price}</dd>
+							</div>
+						)
+					}
+				</dl>
+				{verdict?.summary && <p class="verdict__summary">{verdict.summary}</p>}
+				{
+					hasVerdictDetails && (
+						<div class="verdict__lists">
+							{verdict.pros.length > 0 && (
+								<div>
+									<p class="verdict__list-title verdict__list-title--pro">Liked</p>
+									<ul>
+										{verdict.pros.map((item) => (
+											<li>{item}</li>
+										))}
+									</ul>
+								</div>
+							)}
+							{verdict.cons.length > 0 && (
+								<div>
+									<p class="verdict__list-title verdict__list-title--con">Didn't like</p>
+									<ul>
+										{verdict.cons.map((item) => (
+											<li>{item}</li>
+										))}
+									</ul>
+								</div>
+							)}
+						</div>
+					)
+				}
+			</section>
 		</aside>
 
-		<article class="review__article" data-reveal="fade">
-			<div class="prose">
-				{!review.hasTitleHeading && <h1>{review.title}</h1>}
+		<article class="review__article" data-reveal>
+			<div class:list={['prose', { 'prose--has-title': review.hasTitleHeading }]}>
 				<Content />
 			</div>
+
+			{
+				review.pictures.length > 0 && (
+					<section class="gallery" aria-label="Photos">
+						<h2 class="gallery__title">Photos</h2>
+						<ul class="gallery__grid" role="list">
+							{review.pictures.map((picture, index) => (
+								<li>
+									{picture.type === 'image' ? (
+										<button
+											type="button"
+											class="gallery__item"
+											data-gallery-index={index}
+											aria-label={`Open photo ${index + 1} of ${review.pictures.length}`}
+										>
+											<ReviewMedia media={picture} widths={[360, 640]} sizes="(max-width: 640px) 50vw, 15rem" />
+										</button>
+									) : (
+										<div class="gallery__item">
+											<ReviewMedia media={picture} widths={[]} sizes="" />
+										</div>
+									)}
+								</li>
+							))}
+						</ul>
+					</section>
+				)
+			}
+
+			<nav class="review__pager" aria-label="More reviews">
+				{
+					newer ? (
+						<a class="review__pager-link card fx-lift" href={`/reviews/${newer.slug}/`}>
+							<span class="review__pager-label">← Newer</span>
+							<span class="review__pager-title">{newer.title}</span>
+						</a>
+					) : (
+						<span />
+					)
+				}
+				{
+					older && (
+						<a class="review__pager-link review__pager-link--older card fx-lift" href={`/reviews/${older.slug}/`}>
+							<span class="review__pager-label">Older →</span>
+							<span class="review__pager-title">{older.title}</span>
+						</a>
+					)
+				}
+			</nav>
 		</article>
 	</div>
+
+	{
+		review.pictures.some((p) => p.type === 'image') && (
+			<dialog class="lightbox" data-lightbox aria-label="Photo viewer">
+				<div class="lightbox__stage">
+					{review.pictures.map((picture, index) =>
+						picture.type === 'image' ? (
+							<figure class="lightbox__slide" data-lightbox-slide={index} hidden>
+								<ReviewMedia media={picture} widths={[1000, 1600]} sizes="92vw" />
+							</figure>
+						) : null,
+					)}
+				</div>
+				<button type="button" class="lightbox__btn lightbox__close" data-lightbox-close aria-label="Close">
+					✕
+				</button>
+				<button type="button" class="lightbox__btn lightbox__prev" data-lightbox-prev aria-label="Previous photo">
+					←
+				</button>
+				<button type="button" class="lightbox__btn lightbox__next" data-lightbox-next aria-label="Next photo">
+					→
+				</button>
+				<p class="lightbox__counter" data-lightbox-counter />
+			</dialog>
+		)
+	}
 </PageLayout>
 
+<script>
+	const dialog = document.querySelector<HTMLDialogElement>('[data-lightbox]');
+
+	if (dialog) {
+		const slides = [...dialog.querySelectorAll<HTMLElement>('[data-lightbox-slide]')];
+		const counter = dialog.querySelector<HTMLElement>('[data-lightbox-counter]')!;
+		let current = 0;
+
+		const show = (position: number) => {
+			current = (position + slides.length) % slides.length;
+			slides.forEach((slide, i) => (slide.hidden = i !== current));
+			counter.textContent = `${current + 1} / ${slides.length}`;
+		};
+
+		document.querySelectorAll<HTMLButtonElement>('[data-gallery-index]').forEach((button) => {
+			button.addEventListener('click', () => {
+				const index = slides.findIndex((s) => s.dataset.lightboxSlide === button.dataset.galleryIndex);
+				show(Math.max(0, index));
+				dialog.showModal();
+			});
+		});
+
+		dialog.querySelector('[data-lightbox-close]')!.addEventListener('click', () => dialog.close());
+		dialog.querySelector('[data-lightbox-prev]')!.addEventListener('click', () => show(current - 1));
+		dialog.querySelector('[data-lightbox-next]')!.addEventListener('click', () => show(current + 1));
+		dialog.addEventListener('keydown', (event) => {
+			if (event.key === 'ArrowLeft') show(current - 1);
+			if (event.key === 'ArrowRight') show(current + 1);
+		});
+		// Clicking the dark backdrop (not the photo or a button) closes it.
+		dialog.addEventListener('click', (event) => {
+			const target = event.target as HTMLElement;
+			if (target === dialog || target.classList.contains('lightbox__stage') || target.classList.contains('lightbox__slide')) {
+				dialog.close();
+			}
+		});
+	}
+</script>
+
 <style>
-	/* ---------- Layout ---------- */
+	/* ---------- Header ---------- */
 
 	.review__back {
 		display: inline-flex;
-		align-items: center;
-		gap: 0.6rem;
-		margin-bottom: 2rem;
-		font-family: 'JetBrains Mono', monospace;
+		gap: 0.5rem;
+		margin-bottom: 1.75rem;
+		font-family: var(--font-mono);
 		font-size: 0.85rem;
-		color: var(--text-muted);
-		transition: color var(--dur-fast) ease;
 	}
 
-	.review__back span {
-		transition: transform var(--dur-base) var(--ease-out);
+	.review__header {
+		max-width: 48rem;
+		margin-bottom: 2.25rem;
 	}
 
-	.review__back:hover {
-		color: var(--text);
+	.review__title {
+		margin: 0;
+		font-family: var(--font-mono);
+		font-size: clamp(2rem, 4.6vw, 3.25rem);
+		font-weight: 650;
+		letter-spacing: -0.04em;
+		line-height: 1.1;
+		overflow-wrap: anywhere;
 	}
 
-	.review__back:hover span {
-		transform: translateX(-5px);
+	.review__meta {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+		margin: 0.9rem 0 0;
+		font-family: var(--font-mono);
+		font-size: 0.85rem;
+		color: var(--text-faint);
 	}
+
+	/* ---------- Layout ---------- */
 
 	.review__layout {
 		display: grid;
-		grid-template-columns: minmax(15rem, 22rem) minmax(0, 1fr);
-		gap: clamp(2rem, 5vw, 4.5rem);
+		grid-template-columns: minmax(0, 1fr) minmax(16rem, 23rem);
+		gap: clamp(2rem, 5vw, 4rem);
 		align-items: start;
 	}
 
-	.review__aside {
-		position: sticky;
-		top: 6.5rem;
-	}
-
 	.review__article {
+		grid-column: 1;
+		grid-row: 1;
 		min-width: 0;
-		max-width: 46rem;
+		max-width: 44rem;
 	}
 
-	/* ---------- Thumbnail + date ---------- */
+	.review__aside {
+		grid-column: 2;
+		grid-row: 1;
+		position: sticky;
+		top: 5.5rem;
+		display: grid;
+		gap: 1rem;
+	}
 
 	.review__cover {
 		aspect-ratio: 4 / 3;
 		overflow: hidden;
 		border: 1px solid var(--surface-border);
-		border-radius: 16px;
-		background: #140e18;
-		box-shadow: 0 30px 60px -32px var(--glow);
+		border-radius: var(--radius);
+		background: var(--bg-raised);
+		box-shadow: 0 30px 60px -36px var(--glow);
 	}
 
 	.review__cover :global(:is(img, video)) {
@@ -125,108 +334,277 @@ const { Content } = review;
 		object-fit: cover;
 	}
 
-	.review__rating {
-		margin-top: 1.1rem;
+	/* ---------- Verdict box ---------- */
+
+	.verdict {
+		padding: 1.1rem 1.25rem;
 	}
 
-	.review__rating + .review__posted {
-		margin-top: 0.8rem;
+	.verdict__facts {
+		display: grid;
+		gap: 0.85rem;
+		margin: 0;
 	}
 
-	.review__posted {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.5rem 0.6rem;
-		margin: 1.1rem 0 0;
-		font-family: 'JetBrains Mono Thin', monospace;
-		font-size: 0.86rem;
-		color: var(--text-muted);
+	.verdict__facts dt {
+		margin-bottom: 0.35rem;
+		font-family: var(--font-mono);
+		font-size: 0.7rem;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--text-faint);
 	}
 
-	.review__posted::before {
-		content: '';
-		flex: none;
-		width: 6px;
-		height: 6px;
-		border-radius: 50%;
-		background: var(--accent);
-		box-shadow: 0 0 10px var(--accent-glow);
+	.verdict__facts dd {
+		margin: 0;
 	}
 
-	/* Right-aligned beside the date; wraps onto its own line if the column is too narrow. */
-	.review__price {
-		margin-left: auto;
-		font-family: 'JetBrains Mono', monospace;
-		font-size: 0.86rem;
-		white-space: nowrap;
-		color: var(--text);
-		opacity: 0.85;
+	.verdict__price {
+		font-family: var(--font-mono);
+		font-size: 1rem;
+		font-weight: 600;
 		font-variant-numeric: tabular-nums;
 	}
 
-	.review__posted-label {
-		opacity: 0.7;
+	.verdict__summary {
+		margin: 1rem 0 0;
+		padding-top: 1rem;
+		border-top: 1px solid var(--surface-border);
+		font-size: 0.95rem;
+		color: var(--text);
 	}
 
-	/* ---------- Extra pictures ---------- */
-
-	/* A sticky column taller than the screen would hide its bottom, so let it scroll normally. */
-	.review__aside--tall {
-		position: static;
-	}
-
-	.review__pictures {
+	.verdict__lists {
 		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: 1rem;
-		margin-top: 1.5rem;
+		gap: 0.85rem;
+		margin-top: 1rem;
 	}
 
-	.review__picture {
-		overflow: hidden;
-		border: 1px solid var(--surface-border);
-		border-radius: 12px;
-		background: #140e18;
+	.verdict__list-title {
+		margin: 0 0 0.35rem;
+		font-family: var(--font-mono);
+		font-size: 0.75rem;
+		font-weight: 600;
 	}
 
-	.review__picture :global(:is(img, video)) {
+	.verdict__list-title--pro {
+		color: var(--accent);
+	}
+
+	.verdict__list-title--con {
+		color: #f08ba0;
+	}
+
+	.verdict__lists ul {
+		margin: 0;
+		padding-left: 1.1rem;
+		font-size: 0.88rem;
+		color: var(--text-muted);
+	}
+
+	/* ---------- Gallery + lightbox ---------- */
+
+	.gallery {
+		margin-top: 3rem;
+	}
+
+	.gallery__title {
+		margin: 0 0 1rem;
+		font-family: var(--font-mono);
+		font-size: 1.15rem;
+		font-weight: 600;
+	}
+
+	.gallery__grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr));
+		gap: 0.75rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.gallery__item {
 		display: block;
 		width: 100%;
+		aspect-ratio: 1;
+		padding: 0;
+		overflow: hidden;
+		border: 1px solid var(--surface-border);
+		border-radius: var(--radius-sm);
+		background: var(--bg-raised);
+		cursor: zoom-in;
+	}
+
+	.gallery__item :global(:is(img, video)) {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		transition: transform 0.6s var(--ease-out);
+	}
+
+	.gallery__item:is(:hover, :focus-visible) :global(img) {
+		transform: scale(1.05);
+	}
+
+	.lightbox {
+		width: 100vw;
+		max-width: none;
+		height: 100dvh;
+		max-height: none;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		background: transparent;
+		color: var(--text);
+	}
+
+	.lightbox::backdrop {
+		background: rgba(5, 3, 8, 0.92);
+	}
+
+	.lightbox__stage {
+		display: grid;
+		place-items: center;
+		width: 100%;
+		height: 100%;
+		padding: 4rem 1rem;
+	}
+
+	.lightbox__slide {
+		display: grid;
+		place-items: center;
+		width: 100%;
+		height: 100%;
+		margin: 0;
+	}
+
+	.lightbox__slide[hidden] {
+		display: none;
+	}
+
+	.lightbox__slide :global(img) {
+		display: block;
+		width: auto;
 		height: auto;
+		max-width: 100%;
+		max-height: calc(100dvh - 8rem);
+		border-radius: var(--radius-sm);
+	}
+
+	.lightbox__btn {
+		position: fixed;
+		display: grid;
+		place-items: center;
+		width: 2.75rem;
+		height: 2.75rem;
+		border: 1px solid var(--surface-border-hover);
+		border-radius: 999px;
+		background: rgba(13, 10, 17, 0.7);
+		color: var(--text);
+		font-size: 1.1rem;
+		cursor: pointer;
+	}
+
+	.lightbox__close {
+		top: 1rem;
+		right: 1rem;
+	}
+
+	.lightbox__prev,
+	.lightbox__next {
+		top: 50%;
+		translate: 0 -50%;
+	}
+
+	.lightbox__prev {
+		left: 1rem;
+	}
+
+	.lightbox__next {
+		right: 1rem;
+	}
+
+	.lightbox__counter {
+		position: fixed;
+		bottom: 1.25rem;
+		left: 50%;
+		margin: 0;
+		translate: -50% 0;
+		font-family: var(--font-mono);
+		font-size: 0.85rem;
+		color: var(--text-muted);
+	}
+
+	/* ---------- Pager ---------- */
+
+	.review__pager {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 1rem;
+		margin-top: 3.5rem;
+		padding-top: 2rem;
+		border-top: 1px solid var(--surface-border);
+	}
+
+	.review__pager-link {
+		display: grid;
+		gap: 0.35rem;
+		padding: 1rem 1.15rem;
+	}
+
+	.review__pager-link--older {
+		grid-column: 2;
+		text-align: right;
+	}
+
+	.review__pager-label {
+		font-family: var(--font-mono);
+		font-size: 0.75rem;
+		color: var(--text-faint);
+	}
+
+	.review__pager-title {
+		font-family: var(--font-mono);
+		font-size: 0.95rem;
+		font-weight: 600;
 	}
 
 	/* ---------- Markdown ---------- */
 
-	.prose :global(h1) {
-		margin: 0 0 1.5rem;
-		font-family: 'JetBrains Mono', monospace;
-		font-size: clamp(1.9rem, 3.8vw, 3rem);
-		font-style: italic;
-		font-weight: 400;
-		letter-spacing: -0.02em;
-		line-height: 1.15;
-		color: var(--text);
-		overflow-wrap: anywhere;
+	/* The page header already shows the title. */
+	.prose--has-title > :global(h1:first-child) {
+		display: none;
 	}
 
+	.prose :global(h1),
 	.prose :global(h2),
 	.prose :global(h3),
 	.prose :global(h4) {
-		margin: 2.4rem 0 0.9rem;
-		font-family: 'JetBrains Mono', monospace;
-		font-weight: 400;
+		margin: 2.4rem 0 0.85rem;
+		font-family: var(--font-mono);
+		font-weight: 600;
 		letter-spacing: -0.02em;
 		line-height: 1.3;
 		color: var(--text);
 	}
 
+	.prose > :global(:is(h1, h2, h3):first-child),
+	.prose--has-title > :global(h1:first-child + *) {
+		margin-top: 0;
+	}
+
+	.prose :global(h1) {
+		font-size: 1.6rem;
+	}
+
 	.prose :global(h2) {
-		font-size: clamp(1.25rem, 2vw, 1.6rem);
+		font-size: clamp(1.25rem, 2vw, 1.45rem);
 	}
 
 	.prose :global(h3) {
-		font-size: clamp(1.05rem, 1.5vw, 1.25rem);
+		font-size: 1.1rem;
 	}
 
 	.prose :global(h4) {
@@ -235,19 +613,17 @@ const { Content } = review;
 
 	.prose :global(p),
 	.prose :global(li) {
-		font-family: 'JetBrains Mono Thin', monospace;
-		font-size: clamp(0.92rem, 1.1vw, 1.05rem);
-		line-height: 1.8;
-		color: #c9c9c9;
+		font-size: clamp(1rem, 1.15vw, 1.075rem);
+		line-height: 1.75;
+		color: #d6d1dc;
 	}
 
 	.prose :global(p) {
-		margin: 0 0 1.1rem;
+		margin: 0 0 1.15rem;
 	}
 
 	.prose :global(strong) {
-		font-family: 'JetBrains Mono Bold', monospace;
-		font-weight: 700;
+		font-weight: 650;
 		color: var(--text);
 	}
 
@@ -258,12 +634,12 @@ const { Content } = review;
 	.prose :global(ul),
 	.prose :global(ol) {
 		margin: 0 0 1.3rem;
-		padding-left: 1.5rem;
+		padding-left: 1.4rem;
 	}
 
 	.prose :global(li) {
-		margin-bottom: 0.45rem;
-		padding-left: 0.3rem;
+		margin-bottom: 0.4rem;
+		padding-left: 0.25rem;
 	}
 
 	.prose :global(li::marker) {
@@ -275,21 +651,17 @@ const { Content } = review;
 		text-decoration: underline;
 		text-decoration-color: rgba(63, 209, 179, 0.4);
 		text-underline-offset: 0.2em;
-		transition:
-			color var(--dur-fast) ease,
-			text-decoration-color var(--dur-fast) ease;
 	}
 
 	.prose :global(a:hover) {
-		color: var(--text);
 		text-decoration-color: currentColor;
 	}
 
 	.prose :global(blockquote) {
 		margin: 1.8rem 0;
-		padding: 0.5rem 0 0.5rem 1.3rem;
+		padding: 0.6rem 0 0.6rem 1.25rem;
 		border-left: 2px solid var(--accent);
-		background: linear-gradient(90deg, rgba(63, 209, 179, 0.09), transparent 70%);
+		background: linear-gradient(90deg, var(--accent-soft), transparent 70%);
 	}
 
 	.prose :global(blockquote p) {
@@ -301,25 +673,22 @@ const { Content } = review;
 		padding: 0.15em 0.4em;
 		border-radius: 6px;
 		background: rgba(255, 255, 255, 0.08);
-		font-family: 'JetBrains Mono', monospace;
+		font-family: var(--font-mono);
 		font-size: 0.88em;
-		color: var(--text);
 	}
 
 	.prose :global(pre) {
 		margin: 1.6rem 0;
 		padding: 1rem 1.2rem;
 		overflow-x: auto;
-		border: 1px solid rgba(255, 255, 255, 0.08);
-		border-radius: 12px;
+		border: 1px solid var(--surface-border);
+		border-radius: var(--radius-sm);
 		font-size: 0.85rem;
-		line-height: 1.6;
 	}
 
 	.prose :global(pre code) {
 		padding: 0;
 		background: none;
-		font-size: inherit;
 	}
 
 	.prose :global(img) {
@@ -327,35 +696,33 @@ const { Content } = review;
 		max-width: 100%;
 		height: auto;
 		margin: 1.6rem 0;
-		border: 1px solid rgba(255, 255, 255, 0.08);
-		border-radius: 12px;
+		border-radius: var(--radius-sm);
 	}
 
 	.prose :global(hr) {
 		height: 1px;
 		margin: 2.5rem 0;
 		border: 0;
-		background: linear-gradient(90deg, rgba(255, 255, 255, 0.25), transparent);
+		background: var(--surface-border);
 	}
 
 	.prose :global(table) {
 		width: 100%;
 		margin: 1.6rem 0;
 		border-collapse: collapse;
-		font-size: 0.9rem;
+		font-size: 0.92rem;
 	}
 
 	.prose :global(th),
 	.prose :global(td) {
 		padding: 0.6rem 0.8rem;
-		border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-		font-family: 'JetBrains Mono Thin', monospace;
+		border-bottom: 1px solid var(--surface-border);
 		text-align: left;
-		color: #c9c9c9;
+		color: #d6d1dc;
 	}
 
 	.prose :global(th) {
-		font-family: 'JetBrains Mono', monospace;
+		font-family: var(--font-mono);
 		color: var(--text);
 	}
 
@@ -365,15 +732,31 @@ const { Content } = review;
 
 	/* ---------- Small screens ---------- */
 
-	@media (max-width: 860px) {
+	@media (max-width: 900px) {
 		.review__layout {
 			grid-template-columns: minmax(0, 1fr);
 			gap: 2rem;
 		}
 
+		.review__aside,
+		.review__article {
+			grid-column: 1;
+			grid-row: auto;
+		}
+
 		.review__aside {
 			position: static;
-			max-width: 28rem;
+			max-width: 32rem;
+		}
+	}
+
+	@media (max-width: 520px) {
+		.review__pager {
+			grid-template-columns: 1fr;
+		}
+
+		.review__pager-link--older {
+			grid-column: 1;
 		}
 	}
 </style>

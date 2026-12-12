@@ -1,25 +1,47 @@
 ---
 import BaseHead from '../components/BaseHead.astro';
 import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
 import Motion from '../components/Motion.astro';
 
 interface Props {
 	title: string;
 	description: string;
+	image?: string;
+	type?: 'website' | 'article';
+	jsonLd?: Record<string, unknown>;
 	hideNav?: boolean;
 }
 
-const { title, description, hideNav = false } = Astro.props;
+const { title, description, image, type, jsonLd, hideNav = false } = Astro.props;
 ---
 
 <!doctype html>
 <html lang="en">
 	<head>
-		<BaseHead title={title} description={description} />
+		<BaseHead title={title} description={description} image={image} type={type} jsonLd={jsonLd} />
 	</head>
 	<body>
+		<a class="skip-link" href="#content">Skip to content</a>
 		<Motion />
 		<Header hideNav={hideNav} />
-		<slot />
+		<main id="content" class="site-main">
+			<slot />
+		</main>
+		<Footer />
 	</body>
 </html>
+
+<style>
+	body {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.site-main {
+		position: relative;
+		z-index: 1;
+		flex: 1;
+		padding-top: 4.25rem;
+	}
+</style>

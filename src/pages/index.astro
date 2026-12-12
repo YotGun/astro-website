@@ -1,588 +1,509 @@
 ---
+import { Picture } from 'astro:assets';
 import Layout from '../layouts/Layout.astro';
-import Footer from '../components/Footer.astro';
-import ProjectShowcase from '../components/ProjectShowcase.astro';
+import ProjectList from '../components/ProjectList.astro';
 import WorkHistory from '../components/WorkHistory.astro';
-import { SITE_TITLE, SITE_DESCRIPTION } from '../consts';
+import ReviewMedia from '../components/ReviewMedia.astro';
+import Rating from '../components/Rating.astro';
+import { EMAIL, SITE_DESCRIPTION, SITE_TITLE, SOCIALS } from '../consts';
 import { jobs } from '../data/experience';
 import { projects } from '../data/projects';
+import { getReviews } from '../lib/reviews';
+import headerImg from '../assets/headerimg.jpeg';
+import catImg from '../assets/jojizoom.jpeg';
+
+const latest = getReviews()[0];
+
+const jsonLd = {
+	'@context': 'https://schema.org',
+	'@type': 'Person',
+	name: 'Regan Ng',
+	url: Astro.site?.href,
+	email: `mailto:${EMAIL}`,
+	affiliation: { '@type': 'CollegeOrUniversity', name: 'University of Alberta' },
+	sameAs: SOCIALS.map((social) => social.href),
+};
 ---
 
-<Layout title={SITE_TITLE} description={SITE_DESCRIPTION}>
-	<main id="main">
-		<figure class="hero-media" data-reveal>
-			<img class="fx-lift" src="/images/headerimg.jpeg" alt="" width="960" height="720" />
-		</figure>
-		<div class="hero-copy">
-			<h1>
-				<span class="hero-name" data-reveal="fade">Hey, I'm Regan Ng!</span>
-				<span class="hero-lede" data-reveal="fade">Here you'll find some of the things I've made, or at least tried making.</span>
-				<span class="hero-lede" data-reveal="fade">Site's still a work in progress, so please be nice :D</span>
-			</h1>
-			<div class="links" data-reveal="fade">
-				<a href="https://github.com/YotGun" target="_blank" rel="noopener noreferrer">
-					<img src="/icons/github.svg" alt="GitHub" />
+<Layout title={SITE_TITLE} description={SITE_DESCRIPTION} jsonLd={jsonLd}>
+	<!-- ---------- Bento hero ---------- -->
+	<section class="bento" aria-label="Introduction">
+		<div class="tile tile--intro card" data-reveal>
+			<p class="eyebrow intro__prompt">
+				<span aria-hidden="true">~/regan $</span> whoami<span class="intro__cursor" aria-hidden="true"></span>
+			</p>
+			<h1 class="intro__name">Regan Ng</h1>
+			<p class="intro__role">
+				Computing Science student at the University of Alberta. I build web apps, tinker with hardware, and review the gear
+				I use.
+			</p>
+			<div class="intro__actions">
+				<a href="#projects" class="btn btn--primary">
+					View projects <span class="btn__arrow" aria-hidden="true">→</span>
 				</a>
-				<a href="https://www.linkedin.com/in/reganvrn/" target="_blank" rel="noopener noreferrer">
-					<img src="/icons/linkedin.svg" alt="LinkedIn" />
-				</a>
-				<a href="mailto:business@regan.ng" target="_blank" rel="noopener noreferrer" class="email" title="business@regan.ng">
-					<img src="/icons/email.svg" alt="Email" />
-				</a>
-			</div>
-			{/* The reveal sits on the wrapper so the button's own hover lift isn't overridden. */}
-			<div class="hero-cta" data-reveal="fade">
-				<a href="/reviews" class="btn fx-spotlight hero-cta__btn" data-spotlight>
-					<span>Read my reviews</span>
-					<span class="hero-cta__arrow" aria-hidden="true">→</span>
+				<a href="/reviews" class="btn">
+					Read reviews <span class="btn__arrow" aria-hidden="true">→</span>
 				</a>
 			</div>
 		</div>
-	</main>
 
-	<div class="curtain-sizer" aria-hidden="true"></div>
+		<figure class="tile tile--photo card" data-reveal>
+			<Picture
+				src={headerImg}
+				alt="Regan looking at a phone in a museum exhibit"
+				widths={[400, 600]}
+				sizes="(max-width: 700px) 100vw, (max-width: 1100px) 50vw, 34rem"
+				formats={['avif', 'webp']}
+				loading="eager"
+				fetchpriority="high"
+			/>
+		</figure>
 
-	<div id="page-content">
-		{/* The first section sits behind the hero curtain at load, so its entrance
-		    waits for the curtain to start lifting (data-reveal-gate, see script). */}
-		<section id="about" class="content-section">
-			<div class="content-section__copy" data-reveal="fade" data-reveal-gate="curtain-open">
-				<h2>About</h2>
-				<p>I am currently a student at the University of Alberta, pursuing a Bachelor of Science in Computing Science with a minor in Mathematics. I came to Edmonton, Canada from Indonesia in 2023, and I've loved every moment of the experience so far. </p>
-				<p>One of the things I've enjoyed most about living here is getting to meet so many friendly people and experiencing a different environment from what I was used to in Jakarta. I also appreciate the much more manageable traffic and accessible public transportation (if you've been to Jakarta, you'll know what I mean).</p>
-				<p>I've also always been interested in technology, both software and hardware, and I enjoy keeping up with new developments. My main passion is software development like modding or creating open source software that people can actually use / find useful. I'm becoming increasingly interested in cybersecurity especially when AI keeps getting better at breaking through security measures.</p>
-			</div>
-			<figure class="content-section__media" data-reveal data-reveal-gate="curtain-open">
-				<img class="fx-lift" src="/images/jojizoom.jpeg" alt="" width="960" height="720" />
-			</figure>
-		</section>
-		<WorkHistory jobs={jobs} />
-		<ProjectShowcase projects={projects} />
-		<Footer />
-	</div>
+		{
+			latest && (
+				<a class="tile tile--latest card fx-lift" href={`/reviews/${latest.slug}/`} data-reveal>
+					<div class="latest__media">
+						<ReviewMedia
+							media={latest.thumbnail}
+							widths={[320, 480]}
+							sizes="(max-width: 700px) 40vw, 12rem"
+							loading="eager"
+						/>
+					</div>
+					<div class="latest__body">
+						<p class="tile__label">Latest review</p>
+						<p class="latest__title">{latest.title}</p>
+						{latest.rating !== null && <Rating rating={latest.rating} scale={1} />}
+						<span class="latest__more">
+							Read it <span aria-hidden="true">→</span>
+						</span>
+					</div>
+				</a>
+			)
+		}
+
+		<div class="tile tile--now card" data-reveal>
+			<p class="tile__label">Currently</p>
+			<dl class="now">
+				<div>
+					<dt>Studying</dt>
+					<dd>BSc Computing Science, Math minor</dd>
+				</div>
+				<div>
+					<dt>Based in</dt>
+					<dd>Edmonton, from Jakarta</dd>
+				</div>
+				<div>
+					<dt>Into</dt>
+					<dd>Web dev, modding, security</dd>
+				</div>
+			</dl>
+		</div>
+
+		<div class="tile tile--social card" data-reveal>
+			<p class="tile__label">Say hi</p>
+			<a class="social__email" href={`mailto:${EMAIL}`}>{EMAIL}</a>
+			<ul class="social__list" role="list">
+				{
+					SOCIALS.map((social) => (
+						<li>
+							<a class="social__link" href={social.href} target="_blank" rel="noopener noreferrer">
+								<img src={social.icon} alt="" width="18" height="18" />
+								{social.label}
+							</a>
+						</li>
+					))
+				}
+			</ul>
+		</div>
+	</section>
+
+	<!-- ---------- About ---------- -->
+	<section id="about" class="section about">
+		<div class="about__copy" data-reveal>
+			<p class="eyebrow">// about</p>
+			<h2 class="section__title">A bit about me</h2>
+			<p>
+				I'm a Computing Science student at the University of Alberta, minoring in Mathematics. I moved to Edmonton from
+				Jakarta, Indonesia in 2023 and have loved it so far: friendly people, a whole new environment, and traffic that's
+				actually manageable (if you've been to Jakarta, you know).
+			</p>
+			<p>
+				I've always been into technology, both software and hardware. What I enjoy most is building things people actually
+				use, like mods and open-source tools. Lately I've been getting into cybersecurity, especially as AI keeps getting
+				better at breaking through security measures.
+			</p>
+			<p class="about__stack-label">Things I work with</p>
+			<ul class="chip-list" aria-label="Things I work with">
+				<li class="chip">TypeScript</li>
+				<li class="chip">Astro</li>
+				<li class="chip">Cloudflare Workers</li>
+				<li class="chip">Java</li>
+				<li class="chip">Android</li>
+				<li class="chip">Firebase</li>
+			</ul>
+		</div>
+
+		<figure class="about__media" data-reveal>
+			<Picture
+				src={catImg}
+				alt="Close-up of Joji the cat staring into the camera"
+				widths={[480, 800, 1200]}
+				sizes="(max-width: 900px) 100vw, 32rem"
+				formats={['avif', 'webp']}
+				class="about__img"
+			/>
+			<figcaption>Joji, chief morale officer.</figcaption>
+		</figure>
+	</section>
+
+	<WorkHistory jobs={jobs} />
+	<ProjectList projects={projects} />
 </Layout>
 
 <style>
-	/* ---------- Hero ---------- */
+	/* ---------- Bento hero ---------- */
 
-	main {
-		position: fixed;
-		top: 0;
-		left: 0;
-		right: 0;
-		z-index: 5;
+	.bento {
+		position: relative;
+		z-index: 1;
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		grid-template-areas:
+			'intro intro photo photo'
+			'intro intro photo photo'
+			'latest latest now social';
+		gap: clamp(0.75rem, 1.4vw, 1rem);
+		width: min(100% - 2 * var(--page-pad), var(--page-max));
+		margin: clamp(1.25rem, 4vh, 2.5rem) auto 0;
+	}
+
+	.tile {
+		position: relative;
+		min-width: 0;
+		margin: 0;
+		padding: clamp(1.1rem, 2vw, 1.5rem);
+		overflow: hidden;
+	}
+
+	.tile__label {
+		margin: 0 0 0.75rem;
+		font-family: var(--font-mono);
+		font-size: 0.72rem;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--text-faint);
+	}
+
+	/* Intro */
+
+	.tile--intro {
+		grid-area: intro;
 		display: flex;
 		flex-direction: column;
-		align-items: center;
-		justify-content: center;
-		gap: clamp(1.1rem, 3.5vh, 2rem);
-		container-type: inline-size;
-		width: 100%;
-		height: 100dvh;
-		padding-top: 5.25rem;
-		padding-bottom: 2.25rem;
-		padding-inline: clamp(1.25rem, 5vw, 4.5rem);
-		overflow-x: clip;
-		overscroll-behavior-y: none;
-		background: var(--bg);
-		isolation: isolate;
-		will-change: transform;
-		text-align: center;
+		justify-content: flex-end;
+		padding: clamp(1.5rem, 3.5vw, 2.75rem);
+		background:
+			radial-gradient(ellipse 80% 70% at 0% 0%, rgba(63, 209, 179, 0.12), transparent 60%),
+			radial-gradient(ellipse 70% 60% at 100% 100%, rgba(150, 80, 220, 0.18), transparent 60%),
+			var(--surface);
 	}
 
-	.hero-media {
-		position: relative;
-		z-index: 2;
+	.intro__cursor {
+		display: inline-block;
+		width: 0.55em;
+		height: 1.05em;
+		margin-left: 0.2em;
+		vertical-align: -0.15em;
+		background: var(--accent);
+		animation: blink 1.1s steps(1) infinite;
+	}
+
+	@keyframes blink {
+		50% {
+			opacity: 0;
+		}
+	}
+
+	.intro__name {
+		margin: 0.25rem 0 1rem;
+		font-family: var(--font-mono);
+		font-size: clamp(2.75rem, 7vw, 5.25rem);
+		font-weight: 700;
+		letter-spacing: -0.06em;
+		line-height: 0.95;
+		background: linear-gradient(180deg, #ffffff 30%, #c9bfd6);
+		-webkit-background-clip: text;
+		background-clip: text;
+		color: transparent;
+	}
+
+	.intro__role {
+		max-width: 32rem;
 		margin: 0;
-		width: min(100%, 36rem);
-		min-width: 0;
+		font-size: clamp(1.02rem, 1.5vw, 1.2rem);
+		line-height: 1.55;
+		color: var(--text-muted);
 	}
 
-	.hero-media img {
-		display: block;
+	.intro__actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.75rem;
+		margin-top: clamp(1.5rem, 3vh, 2.25rem);
+	}
+
+	/* Photo */
+
+	.tile--photo {
+		grid-area: photo;
+		padding: 0;
+		min-height: 16rem;
+	}
+
+	.tile--photo :global(img) {
+		position: absolute;
+		inset: 0;
 		width: 100%;
-		height: auto;
-		/* The last term makes the photo give up height on shorter screens so the
-		   name, icons and Reviews button always fit in the 100dvh hero. */
-		max-height: min(46vh, 26rem, calc(100dvh - 27rem));
-		aspect-ratio: 3 / 2;
+		height: 100%;
 		object-fit: cover;
-		margin-inline: auto;
-		border-radius: 12px;
-		border: 1px solid rgba(255, 255, 255, 0.08);
-		background: #140e18;
 	}
 
-	.hero-copy {
-		position: relative;
-		z-index: 0;
-		display: flex;
-		flex-direction: column;
+	/* Latest review */
+
+	.tile--latest {
+		grid-area: latest;
+		display: grid;
+		grid-template-columns: minmax(7rem, 11rem) minmax(0, 1fr);
 		align-items: center;
-		min-width: 0;
-		width: min(100%, 44rem);
+		gap: 1.1rem;
+		padding: 0.75rem;
 	}
 
-	main h1 {
-		font-family: 'JetBrains Mono', monospace;
-		font-style: italic;
-		font-weight: 400;
-		letter-spacing: -0.02em;
-		color: var(--text);
-		margin: 0;
-		max-width: 100%;
-		overflow-wrap: break-word;
+	.latest__media {
+		aspect-ratio: 1;
+		overflow: hidden;
+		border-radius: var(--radius-sm);
+		background: var(--bg-raised);
 	}
 
-	.hero-name {
-		display: block;
-		font-size: clamp(1.55rem, min(3.6cqi + 0.4rem, 6vh), 3.15rem);
-		line-height: 1.2;
-		margin-bottom: 0.7em;
-	}
-
-	.hero-lede {
-		display: block;
-		font-family: 'JetBrains Mono Thin', monospace;
-		font-size: clamp(0.92rem, min(1.55cqi + 0.3rem, 2.8vh), 1.3rem);
-		line-height: 1.5;
-		text-wrap: balance;
-		color: var(--text);
-	}
-
-	.hero-lede + .hero-lede {
-		margin-top: 0.3em;
-	}
-
-	.links {
-		margin-top: clamp(1rem, 5vh, 3rem);
-		display: flex;
-		flex-direction: row;
-		justify-content: center;
-		align-items: center;
-		gap: 1rem;
-	}
-
-	.links a {
-		display: block;
-		flex: 0 0 auto;
-		width: 1.75rem;
-		height: 1.75rem;
-		border-radius: 6px;
-		transition: transform var(--dur-base) var(--ease-out);
-	}
-
-	/* The icon files are black, so invert them to white. */
-	.links img {
+	.latest__media :global(:is(img, video)) {
 		display: block;
 		width: 100%;
 		height: 100%;
-		object-fit: contain;
-		filter: invert(1);
-		transition:
-			filter var(--dur-base) ease,
-			opacity var(--dur-base) ease;
+		object-fit: cover;
+		transition: transform 0.8s var(--ease-out);
 	}
 
-	/* Same lift + accent glow as the rest of the site. */
-	.links a:is(:hover, :focus-visible) {
-		transform: translateY(-3px);
+	.tile--latest:is(:hover, :focus-visible) .latest__media :global(:is(img, video)) {
+		transform: scale(1.06);
 	}
 
-	.links a:is(:hover, :focus-visible) img {
-		filter: invert(1) drop-shadow(0 0 8px var(--accent-glow));
+	.latest__body {
+		display: grid;
+		justify-items: start;
+		gap: 0.55rem;
+		padding-right: 0.5rem;
 	}
 
-	.links a:focus-visible {
-		outline: 2px solid rgba(255, 255, 255, 0.55);
-		outline-offset: 4px;
+	.latest__body .tile__label {
+		margin: 0;
 	}
 
-	.links a.email {
-		position: relative;
-		width: auto;
+	.latest__title {
+		margin: 0;
+		font-family: var(--font-mono);
+		font-size: 1.05rem;
+		font-weight: 600;
+		letter-spacing: -0.02em;
+		line-height: 1.3;
 	}
 
-	.links a.email img {
-		width: 1.75rem;
-		height: 1.75rem;
+	.latest__more {
+		font-family: var(--font-mono);
+		font-size: 0.8rem;
+		color: var(--accent);
 	}
 
-	.links a.email::after {
-		content: 'business@regan.ng';
-		position: absolute;
-		left: 0;
-		top: 50%;
-		translate: 0 -50%;
-		opacity: 0;
-		font-family: 'JetBrains Mono Thin', monospace;
-		font-style: italic;
-		font-size: 0.95rem;
-		font-weight: 400;
-		line-height: 1;
-		white-space: nowrap;
-		color: var(--text);
-		text-shadow: 0 0 12px var(--accent-glow);
-		pointer-events: none;
-		transition: opacity var(--dur-base) ease;
+	/* Currently */
+
+	.tile--now {
+		grid-area: now;
 	}
 
-	.links a.email:is(:hover, :focus-visible) img {
-		opacity: 0;
+	.now {
+		display: grid;
+		gap: 0.6rem;
+		margin: 0;
 	}
 
-	.links a.email:is(:hover, :focus-visible)::after {
-		opacity: 1;
+	.now dt {
+		font-family: var(--font-mono);
+		font-size: 0.72rem;
+		color: var(--accent);
 	}
 
-	/* Link to /reviews. Shape, colors and hover come from .btn (global.css). */
-	.hero-cta {
-		margin-top: clamp(0.75rem, 2.5vh, 1.5rem);
+	.now dd {
+		margin: 0;
+		font-size: 0.9rem;
+		line-height: 1.4;
 	}
 
-	.hero-cta__btn {
-		padding: 0.7rem 1.4rem;
-		font-family: 'JetBrains Mono Bold', monospace;
-		font-size: 0.95rem;
-		color: var(--text);
-	}
+	/* Social */
 
-	.hero-cta__arrow {
-		display: inline-block;
-		transition: transform var(--dur-base) var(--ease-out);
-	}
-
-	.hero-cta__btn:is(:hover, :focus-visible) .hero-cta__arrow {
-		transform: translateX(4px);
-	}
-
-	/* ---------- Curtain + page content ---------- */
-
-	.curtain-sizer {
-		pointer-events: none;
-	}
-
-	html.is-curtain-active #page-content {
-		position: fixed;
-		top: 0;
-		left: 0;
-		right: 0;
-		overflow-anchor: none;
-	}
-
-	#page-content {
-		position: relative;
-		z-index: 1;
-		isolation: isolate;
-		width: 100%;
+	.tile--social {
+		grid-area: social;
 		display: flex;
 		flex-direction: column;
-		align-items: stretch;
-		will-change: transform;
-		background:
-			radial-gradient(ellipse 85% 42% at 88% 6%, rgba(65, 29, 79, 0.62) 0%, transparent 78%),
-			radial-gradient(ellipse 70% 38% at 8% 34%, rgba(26, 107, 92, 0.38) 0%, transparent 75%),
-			radial-gradient(ellipse 72% 40% at 92% 66%, rgba(140, 42, 58, 0.34) 0%, transparent 76%),
-			radial-gradient(ellipse 80% 44% at 10% 78%, rgba(65, 29, 79, 0.48) 0%, transparent 78%),
-			linear-gradient(180deg, #16101c 0%, #101614 38%, #161014 72%, #120e18 88%, #120e18 100%);
 	}
 
-	/* ---------- About section ---------- */
-
-	.content-section {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		gap: clamp(1.5rem, 3vw, 3rem);
-		min-height: 100dvh;
-		scroll-margin-top: 4rem;
-		padding: clamp(5rem, 8vh, 6.5rem) clamp(1.25rem, 5vw, 4.5rem);
-	}
-
-	.content-section__copy {
-		position: relative;
-		z-index: 0;
-		flex: 1 1 26rem;
-		max-width: 36rem;
-		min-width: 0;
-	}
-
-	.content-section__media {
-		position: relative;
-		z-index: 2;
-		flex: 1.35 1 28rem;
-		max-width: 58rem;
-		margin: 0;
-		min-width: 0;
-	}
-
-	.content-section__media img {
-		display: block;
-		width: auto;
-		height: auto;
-		max-width: 100%;
-		max-height: min(70vh, 42rem);
-		object-fit: contain;
-		object-position: center;
-		margin-inline: auto;
-		border-radius: 12px;
-		border: 1px solid rgba(255, 255, 255, 0.08);
-		background: #140e18;
-	}
-
-	.content-section h2 {
-		font-family: 'JetBrains Mono', monospace;
-		font-size: clamp(1.5rem, 2.5vw, 2.25rem);
-		font-weight: 400;
-		letter-spacing: -0.02em;
+	.social__email {
+		font-family: var(--font-mono);
+		font-size: 0.85rem;
 		color: var(--text);
-		margin: 0 0 1.25rem;
+		overflow-wrap: anywhere;
+		text-decoration: underline;
+		text-decoration-color: var(--accent);
+		text-underline-offset: 0.25em;
 	}
 
-	.content-section p {
-		font-family: 'JetBrains Mono Thin', monospace;
-		font-size: clamp(0.9rem, 1.1vw, 1.05rem);
-		line-height: 1.7;
+	.social__list {
+		display: grid;
+		gap: 0.5rem;
+		margin: auto 0 0;
+		padding: 1rem 0 0;
+		list-style: none;
+	}
+
+	.social__link {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.6rem;
+		font-size: 0.92rem;
 		color: var(--text-muted);
+		transition: color var(--dur-fast) ease;
+	}
+
+	.social__link img {
+		filter: invert(1);
+		opacity: 0.8;
+	}
+
+	.social__link:hover {
+		color: var(--text);
+	}
+
+	/* ---------- About ---------- */
+
+	.about {
+		display: grid;
+		grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+		align-items: center;
+		gap: clamp(2rem, 5vw, 4rem);
+		padding-top: clamp(4.5rem, 12vh, 8rem);
+	}
+
+	.about__copy p:not(.eyebrow, .about__stack-label) {
 		margin: 0 0 1rem;
+		font-size: clamp(1rem, 1.2vw, 1.08rem);
+		line-height: 1.75;
+		color: var(--text-muted);
 	}
 
-	.content-section p:last-child {
-		margin-bottom: 0;
+	.about__stack-label {
+		margin: 1.75rem 0 0.65rem;
+		font-family: var(--font-mono);
+		font-size: 0.72rem;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--text-faint);
 	}
 
-	/* ---------- Responsive + reduced motion ---------- */
-
-	/* On portrait screens, short viewports (phones in landscape), or when reduced
-	   motion is preferred, fall back to normal document flow instead of the fixed
-	   curtain scroll effect so hero content never clips. */
-	@media (orientation: portrait), (max-height: 500px), (prefers-reduced-motion: reduce) {
-		main {
-			position: relative;
-			height: auto;
-			z-index: auto;
-			will-change: auto;
-			transform: none !important;
-			pointer-events: auto !important;
-		}
-
-		.curtain-sizer {
-			display: none;
-		}
-
-		#page-content {
-			will-change: auto;
-			transform: none !important;
-		}
+	.about__media {
+		margin: 0;
 	}
 
-	@media (orientation: portrait) {
-		main {
-			padding-top: 6.5rem;
-			padding-bottom: 3.5rem;
-			gap: 1.75rem;
-		}
-
-		.hero-media {
-			width: min(100%, 26rem);
-		}
-
-		.hero-media img {
-			max-height: none;
-		}
+	.about__media :global(.about__img) {
+		display: block;
+		width: 100%;
+		height: auto;
+		aspect-ratio: 4 / 3;
+		object-fit: cover;
+		border: 1px solid var(--surface-border);
+		border-radius: var(--radius);
+		background: var(--bg-raised);
 	}
 
-	@media (max-width: 900px), (orientation: portrait) {
-		.content-section {
-			flex-direction: column;
-			align-items: stretch;
-			min-height: auto;
-			gap: 1.5rem;
-			padding-block: 4rem;
-			padding-inline: clamp(1.25rem, 5vw, 3rem);
+	.about__media figcaption {
+		margin-top: 0.7rem;
+		font-family: var(--font-mono);
+		font-size: 0.8rem;
+		color: var(--text-faint);
+	}
+
+	/* ---------- Responsive ---------- */
+
+	@media (max-width: 1000px) {
+		.bento {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			grid-template-areas:
+				'intro intro'
+				'photo latest'
+				'photo now'
+				'social social';
 		}
 
-		.content-section__copy,
-		.content-section__media {
-			max-width: none;
-			flex: none;
+		.tile--latest {
+			grid-template-columns: minmax(0, 1fr);
 		}
 
-		.content-section__media img {
-			max-height: min(52vh, 26rem);
+		.latest__media {
+			aspect-ratio: 16 / 9;
+		}
+
+		.latest__body {
+			padding: 0 0.5rem 0.5rem;
 		}
 	}
 
 	@media (max-width: 640px) {
-		main {
-			padding-inline: 1.25rem;
+		.bento {
+			grid-template-columns: minmax(0, 1fr);
+			grid-template-areas:
+				'intro'
+				'photo'
+				'latest'
+				'now'
+				'social';
 		}
 
-		.hero-media {
-			width: min(100%, 22rem);
+		.tile--photo {
+			aspect-ratio: 3 / 2;
+			min-height: 0;
 		}
 
-		.hero-media img {
-			max-height: none;
+		.tile--latest {
+			grid-template-columns: 6.5rem minmax(0, 1fr);
 		}
 
-		.links,
-		.hero-cta {
-			margin-top: 1.25rem;
+		.latest__media {
+			aspect-ratio: 1;
 		}
 
-		.content-section {
-			padding-block: 3.5rem;
-			padding-inline: 1.25rem;
-		}
-
-		.content-section__media img {
-			max-height: min(48vh, 22rem);
+		.latest__body {
+			padding: 0;
 		}
 	}
 
-	@media (max-height: 520px) {
-		main {
-			padding-top: 4.75rem;
-			padding-bottom: 2.5rem;
-			gap: 0.85rem;
-		}
-
-		.hero-media img {
-			max-height: min(36vh, 11rem);
-		}
-
-		.hero-name {
-			margin-bottom: 0.45em;
-		}
-
-		.links {
-			margin-top: 0.9rem;
-		}
-
-		.hero-cta {
-			margin-top: 0.7rem;
-		}
-
-		.hero-cta__btn {
-			padding: 0.5rem 1.1rem;
-			font-size: 0.85rem;
+	@media (max-width: 900px) {
+		.about {
+			grid-template-columns: minmax(0, 1fr);
 		}
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.hero-cta__arrow {
-			transition: none;
-		}
-
-		.hero-cta__btn:is(:hover, :focus-visible) .hero-cta__arrow {
-			transform: none;
+		.intro__cursor {
+			animation: none;
 		}
 	}
 </style>
-
-<script>
-	const curtain = document.getElementById('main');
-	const content = document.getElementById('page-content');
-	const sizer = document.querySelector<HTMLElement>('.curtain-sizer');
-	const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-	const isPortrait = window.matchMedia('(orientation: portrait)');
-	const isShortViewport = window.matchMedia('(max-height: 500px)');
-
-	let ticking = false;
-
-	const curtainDisabled = () => reduceMotion.matches || isPortrait.matches || isShortViewport.matches;
-
-	// Tells the shared scroll-reveal (components/Motion.astro) that the content
-	// under the hero is on show, so elements marked data-reveal-gate="curtain-open"
-	// can play their entrance.
-	function setCurtainOpen(open: boolean) {
-		const root = document.documentElement;
-		if (root.classList.contains('curtain-open') === open) return;
-		root.classList.toggle('curtain-open', open);
-		if (open) window.dispatchEvent(new Event('reveal:recheck'));
-	}
-
-	function resetCurtain() {
-		setCurtainOpen(true);
-		document.documentElement.classList.remove('is-curtain-active');
-		if (curtain) {
-			curtain.style.transform = '';
-			curtain.style.pointerEvents = '';
-		}
-		if (content) content.style.transform = '';
-		if (sizer) sizer.style.height = '';
-		ticking = false;
-	}
-
-	function updateCurtain() {
-		if (!curtain || !content || curtainDisabled()) {
-			resetCurtain();
-			return;
-		}
-
-		document.documentElement.classList.add('is-curtain-active');
-
-		const max = window.innerHeight;
-		if (sizer) sizer.style.height = `${max + content.scrollHeight}px`;
-
-		const y = window.scrollY;
-		const lift = Math.min(y, max);
-		const shift = Math.max(0, y - max);
-
-		setCurtainOpen(y > max * 0.12);
-
-		curtain.style.transform = `translate3d(0, ${-lift}px, 0)`;
-		content.style.transform = `translate3d(0, ${-shift}px, 0)`;
-		curtain.style.pointerEvents = lift >= max ? 'none' : '';
-		ticking = false;
-	}
-
-	function onScrollOrResize() {
-		if (ticking) return;
-		ticking = true;
-		requestAnimationFrame(updateCurtain);
-	}
-
-	function scrollToHash(hash: string, smooth: boolean) {
-		const behavior: ScrollBehavior = smooth ? 'smooth' : 'auto';
-		const id = hash.slice(1);
-		if (!id || id === 'main') {
-			window.scrollTo({ top: 0, behavior });
-			return;
-		}
-
-		const target = document.getElementById(id);
-		if (!target) return;
-
-		if (curtainDisabled()) {
-			target.scrollIntoView({ behavior });
-			return;
-		}
-
-		window.scrollTo({ top: window.innerHeight + target.offsetTop, behavior });
-	}
-
-	window.addEventListener('scroll', onScrollOrResize, { passive: true });
-	window.addEventListener('resize', onScrollOrResize);
-	reduceMotion.addEventListener('change', updateCurtain);
-	isPortrait.addEventListener('change', updateCurtain);
-	isShortViewport.addEventListener('change', updateCurtain);
-
-	if (content) {
-		new ResizeObserver(onScrollOrResize).observe(content);
-	}
-
-	document.querySelectorAll<HTMLAnchorElement>('a[href^="#"]').forEach((link) => {
-		const href = link.getAttribute('href');
-		if (!href || href === '#') return;
-		link.addEventListener('click', (event) => {
-			event.preventDefault();
-			scrollToHash(href, !reduceMotion.matches);
-			history.pushState(null, '', href);
-		});
-	});
-
-	updateCurtain();
-	if (location.hash) scrollToHash(location.hash, false);
-</script>

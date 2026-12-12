@@ -1,0 +1,189 @@
+---
+/**
+ * Project cards for the home page (#projects), one per entry in src/data/projects.ts.
+ * All projects are visible at once; media alternates sides on wide screens.
+ * Videos only download and play while they're on screen.
+ */
+import type { Project } from '../data/projects';
+
+interface Props {
+	projects: Project[];
+}
+
+const { projects } = Astro.props;
+---
+
+<section id="projects" class="section">
+	<p class="eyebrow" data-reveal>// projects</p>
+	<h2 class="section__title" data-reveal>Things I've built</h2>
+
+	<div class="projects">
+		{
+			projects.map((project, index) => (
+				<article class:list={['project card', { 'project--flip': index % 2 === 1 }]} data-reveal>
+					<figure class="project__media">
+						{project.media.type === 'video' ? (
+							<video
+								src={project.media.src}
+								poster={project.media.poster}
+								width={project.media.width}
+								height={project.media.height}
+								muted
+								loop
+								playsinline
+								preload="none"
+								aria-label={`${project.title} demo video`}
+								data-autoplay-visible
+							/>
+						) : (
+							<img
+								src={project.media.src}
+								alt={project.media.alt ?? ''}
+								width={project.media.width}
+								height={project.media.height}
+								loading="lazy"
+								decoding="async"
+							/>
+						)}
+					</figure>
+
+					<div class="project__copy">
+						<h3 class="project__title">{project.title}</h3>
+						<ul class="chip-list project__tags" aria-label="Built with">
+							{project.tags.map((tag) => (
+								<li class="chip">{tag}</li>
+							))}
+						</ul>
+						{project.paragraphs.map((paragraph) => (
+							<p>{paragraph}</p>
+						))}
+						<div class="project__links">
+							{project.github ? (
+								<a href={project.github} class="btn" target="_blank" rel="noopener noreferrer">
+									<img src="/icons/github.svg" alt="" width="16" height="16" class="project__icon" />
+									<span>GitHub</span>
+								</a>
+							) : (
+								<span class="project__private">
+									<span aria-hidden="true">🔒</span> Source is private
+								</span>
+							)}
+							{project.links?.map((link) => (
+								<a href={link.href} class="btn" target="_blank" rel="noopener noreferrer">
+									<span>{link.label}</span>
+									<span class="btn__arrow" aria-hidden="true">
+										→
+									</span>
+								</a>
+							))}
+						</div>
+					</div>
+				</article>
+			))
+		}
+	</div>
+</section>
+
+<script>
+	const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+	const videos = document.querySelectorAll<HTMLVideoElement>('video[data-autoplay-visible]');
+
+	const observer = new IntersectionObserver(
+		(entries) => {
+			for (const entry of entries) {
+				const video = entry.target as HTMLVideoElement;
+				if (entry.isIntersecting && !reduceMotion.matches) video.play().catch(() => {});
+				else video.pause();
+			}
+		},
+		{ threshold: 0.25 },
+	);
+
+	videos.forEach((video) => {
+		observer.observe(video);
+		// With reduced motion the video doesn't autoplay, so offer controls instead.
+		if (reduceMotion.matches) {
+			video.controls = true;
+			video.preload = 'metadata';
+		}
+	});
+</script>
+
+<style>
+	.projects {
+		display: grid;
+		gap: clamp(1.25rem, 3vw, 2rem);
+	}
+
+	.project {
+		display: grid;
+		grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+		align-items: center;
+		gap: clamp(1.5rem, 3.5vw, 3rem);
+		padding: clamp(1rem, 2.5vw, 1.75rem);
+	}
+
+	.project--flip .project__media {
+		order: 2;
+	}
+
+	.project__media {
+		margin: 0;
+	}
+
+	.project__media :is(img, video) {
+		display: block;
+		width: 100%;
+		height: auto;
+		border: 1px solid var(--surface-border);
+		border-radius: var(--radius-sm);
+		background: var(--bg-raised);
+	}
+
+	.project__title {
+		margin: 0 0 0.75rem;
+		font-family: var(--font-mono);
+		font-size: clamp(1.3rem, 2vw, 1.6rem);
+		font-weight: 600;
+		letter-spacing: -0.03em;
+	}
+
+	.project__tags {
+		margin-bottom: 1.1rem;
+	}
+
+	.project__copy p {
+		margin: 0 0 0.9rem;
+		font-size: 0.97rem;
+		line-height: 1.7;
+		color: var(--text-muted);
+	}
+
+	.project__links {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.75rem;
+		margin-top: 1.25rem;
+	}
+
+	.project__icon {
+		filter: invert(1);
+	}
+
+	.project__private {
+		font-family: var(--font-mono);
+		font-size: 0.8rem;
+		color: var(--text-faint);
+	}
+
+	@media (max-width: 900px) {
+		.project {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.project--flip .project__media {
+			order: 0;
+		}
+	}
+</style>

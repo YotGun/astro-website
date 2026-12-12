@@ -1,51 +1,114 @@
+---
+import { APP_URL, EMAIL, REPO_URL, SOCIALS } from '../consts';
+
+const year = new Date().getFullYear();
+---
+
 <footer class="site-footer">
-	<div class="site-footer__inner" data-reveal="fade">
-		<div class="site-footer__rule" aria-hidden="true"></div>
-		<a
-			class="btn fx-spotlight site-footer__repo"
-			data-spotlight
-			href="https://github.com/YotGun/astro-website"
-			target="_blank"
-			rel="noopener noreferrer"
-		>
-			<img src="/icons/github.svg" alt="" width="18" height="18" class="site-footer__icon" />
-			<span>Repository</span>
-		</a>
+	<div class="site-footer__inner">
+		<div class="site-footer__intro">
+			<p class="site-footer__name">Regan Ng</p>
+			<p class="site-footer__tag">Building things, breaking things, reviewing things.</p>
+			<a class="site-footer__email link" href={`mailto:${EMAIL}`}>{EMAIL}</a>
+		</div>
+
+		<nav class="site-footer__col" aria-label="Site">
+			<p class="site-footer__heading">Site</p>
+			<ul>
+				<li><a class="link" href="/#about">About</a></li>
+				<li><a class="link" href="/#experience">Experience</a></li>
+				<li><a class="link" href="/#projects">Projects</a></li>
+				<li><a class="link" href="/reviews">Reviews</a></li>
+				<li><a class="link" href="/rss.xml">RSS feed</a></li>
+			</ul>
+		</nav>
+
+		<div class="site-footer__col">
+			<p class="site-footer__heading">Elsewhere</p>
+			<ul>
+				{
+					SOCIALS.map((social) => (
+						<li>
+							<a class="link" href={social.href} target="_blank" rel="noopener noreferrer">
+								{social.label}
+							</a>
+						</li>
+					))
+				}
+				<li><a class="link" href={REPO_URL} target="_blank" rel="noopener noreferrer">Site source</a></li>
+				<li><a class="link" href={APP_URL} target="_blank" rel="noopener noreferrer">App login</a></li>
+			</ul>
+		</div>
 	</div>
+
+	<p class="site-footer__legal">© {year} Regan Ng · Built with Astro, hosted on Cloudflare.</p>
 </footer>
 
 <style>
 	.site-footer {
-		width: 100%;
-		display: flex;
-		justify-content: center;
-		align-items: center;
-		padding-bottom: clamp(2.25rem, 5vw, 4.5rem);
+		position: relative;
+		z-index: 1;
+		width: min(100% - 2 * var(--page-pad), var(--page-max));
+		margin-inline: auto;
+		padding-block: 3rem 2rem;
+		border-top: 1px solid var(--surface-border);
 	}
 
 	.site-footer__inner {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		width: 100%;
+		display: grid;
+		grid-template-columns: 2fr 1fr 1fr;
+		gap: 2rem;
 	}
 
-	.site-footer__rule {
-		margin-bottom: clamp(2rem, 5vw, 4.5rem);
-		width: 90vw;
-		height: 1px;
-		background: rgba(255, 255, 255, 0.18);
+	.site-footer__name {
+		margin: 0;
+		font-family: var(--font-mono);
+		font-weight: 600;
 	}
 
-	/* Shape, colors and hover come from .btn; this only sets the font. */
-	.site-footer__repo {
-		font-family: 'JetBrains Mono', monospace;
+	.site-footer__tag {
+		margin: 0.35rem 0 1rem;
+		color: var(--text-muted);
+		font-size: 0.95rem;
 	}
 
-	.site-footer__icon {
-		display: block;
-		width: 1.1rem;
-		height: 1.1rem;
-		filter: invert(1);
+	.site-footer__email {
+		font-family: var(--font-mono);
+		font-size: 0.9rem;
+		color: var(--accent);
+	}
+
+	.site-footer__heading {
+		margin: 0 0 0.75rem;
+		font-family: var(--font-mono);
+		font-size: 0.75rem;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--text-faint);
+	}
+
+	.site-footer__col ul {
+		display: grid;
+		gap: 0.45rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		font-size: 0.95rem;
+	}
+
+	.site-footer__legal {
+		margin: 2.5rem 0 0;
+		font-size: 0.8rem;
+		color: var(--text-faint);
+	}
+
+	@media (max-width: 640px) {
+		.site-footer__inner {
+			grid-template-columns: 1fr 1fr;
+		}
+
+		.site-footer__intro {
+			grid-column: 1 / -1;
+		}
 	}
 </style>

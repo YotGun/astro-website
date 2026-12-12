@@ -1,68 +1,69 @@
 ---
 import PageLayout from '../layouts/PageLayout.astro';
-import { SITE_TITLE, SITE_DESCRIPTION } from '../consts';
+import { SITE_TITLE } from '../consts';
 ---
 
-<PageLayout title={SITE_TITLE} description={SITE_DESCRIPTION} center hideNav>
-	<div class="not-found">
-		<h1 data-reveal>404 Not Found</h1>
-		<a href="/" data-reveal="fade">Back to Home</a>
+<PageLayout title={`Page not found | ${SITE_TITLE}`} description="This page doesn't exist." center>
+	<div class="not-found" data-reveal>
+		<p class="not-found__cmd"><span aria-hidden="true">~/regan $</span> cd <span data-missing-path>that-page</span></p>
+		<p class="not-found__err">bash: cd: no such file or directory</p>
+		<h1>404</h1>
+		<p class="not-found__text">That page doesn't exist, or it moved.</p>
+		<div class="not-found__actions">
+			<a class="btn btn--primary" href="/">Back home</a>
+			<a class="btn" href="/reviews">Browse reviews</a>
+		</div>
 	</div>
 </PageLayout>
+
+<script>
+	// The page is built once, so fill in the path the visitor actually asked for.
+	const slot = document.querySelector('[data-missing-path]');
+	if (slot) slot.textContent = decodeURI(location.pathname);
+</script>
 
 <style>
 	.not-found {
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		gap: clamp(1.25rem, 3vh, 2rem);
-		padding-bottom: 3dvh;
-		font-family: 'JetBrains Mono', monospace;
-		color: var(--text);
+	}
+
+	.not-found__cmd,
+	.not-found__err {
+		margin: 0;
+		font-family: var(--font-mono);
+		font-size: 0.85rem;
+		overflow-wrap: anywhere;
+	}
+
+	.not-found__cmd {
+		color: var(--accent);
+	}
+
+	.not-found__err {
+		margin-top: 0.25rem;
+		color: #f08ba0;
 	}
 
 	.not-found h1 {
-		margin: 0;
-		font-size: clamp(2.25rem, 8vw, 4rem);
-		line-height: 1.15;
+		margin: 1.5rem 0 0.5rem;
+		font-family: var(--font-mono);
+		font-size: clamp(4rem, 14vw, 7.5rem);
+		font-weight: 700;
+		letter-spacing: -0.06em;
+		line-height: 1;
 	}
 
-	.not-found a {
-		position: relative;
-		font-size: clamp(1.15rem, 3.4vw, 2rem);
+	.not-found__text {
+		margin: 0 0 2rem;
 		color: var(--text-muted);
-		transition: color var(--dur-base) ease;
 	}
 
-	/* Same accent underline sweep as the other text links on the site. */
-	.not-found a::after {
-		content: '';
-		position: absolute;
-		right: 0;
-		bottom: -0.25em;
-		left: 0;
-		height: 2px;
-		border-radius: 2px;
-		background: var(--accent);
-		box-shadow: 0 0 8px var(--accent-glow);
-		transform: scaleX(0);
-		transform-origin: left center;
-		transition: transform var(--dur-base) var(--ease-out);
-	}
-
-	.not-found a:hover,
-	.not-found a:focus-visible {
-		color: var(--text);
-	}
-
-	.not-found a:hover::after,
-	.not-found a:focus-visible::after {
-		transform: scaleX(1);
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.not-found a::after {
-			transition: none;
-		}
+	.not-found__actions {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 0.75rem;
 	}
 </style>

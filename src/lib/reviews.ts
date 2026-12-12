@@ -9,6 +9,11 @@ import type { ImageMetadata, MarkdownInstance } from 'astro';
  *     rating.txt       optional. Line 1: rating from 0 to 10 (halves allowed, e.g. 8.5),
  *                      shown as hearts. Line 2: price in CAD, e.g. 29.99 (any size),
  *                      shown beside the hearts. Both appear in the grid and on the review page.
+ *     category.txt     optional. One line, e.g. "Keyboards". Used for the filter chips
+ *                      on /reviews. Reviews without one land in "Other".
+ *     verdict.txt      optional. Line 1: a one-sentence verdict. Following lines that
+ *                      start with "+" are pros, lines that start with "-" are cons.
+ *                      Shown in the summary box at the top of the review page.
  *     thumbnail/       exactly one image (png, jpg, webp, avif, gif or svg)
  *                      or video (mp4, webm, mov, m4v or ogv)
  *     pictures/        optional extra images/videos, shown under the thumbnail on the
@@ -28,6 +33,16 @@ const dateFiles = import.meta.glob<string>('/src/reviews/*/date.txt', {
 	import: 'default',
 });
 const ratingFiles = import.meta.glob<string>('/src/reviews/*/rating.txt', {
+	eager: true,
+	query: '?raw',
+	import: 'default',
+});
+const categoryFiles = import.meta.glob<string>('/src/reviews/*/category.txt', {
+	eager: true,
+	query: '?raw',
+	import: 'default',
+});
+const verdictFiles = import.meta.glob<string>('/src/reviews/*/verdict.txt', {
 	eager: true,
 	query: '?raw',
 	import: 'default',
@@ -74,8 +89,22 @@ export interface Review {
 	Content: MarkdownInstance<Record<string, unknown>>['Content'];
 	/** True when the markdown starts its own "# Title", so pages shouldn't add a second one. */
 	hasTitleHeading: boolean;
-	/** Plain-text summary for <meta name="description">. */
+	/** Plain-text summary for <meta name="description"> and the review cards. */
 	description: string;
+	/** First paragraph for the review cards, or null when the review doesn't open with one. */
+	excerpt: string | null;
+	/** From category.txt, or "Other". */
+	category: string;
+	/** Estimated minutes to read, at least 1. */
+	readingMinutes: number;
+	/** From verdict.txt, or null when there isn't one. */
+	verdict: Verdict | null;
+}
+
+export interface Verdict {
+	summary: string;
+	pros: string[];
+	cons: string[];
 }
 
 const dateFormat = new Intl.DateTimeFormat('en-US', {
@@ -152,11 +181,21 @@ function humanize(slug: string): string {
 }
 
 /** First real paragraph of the markdown, stripped of formatting, for meta descriptions. */
-function summarize(markdown: string, fallback: string, maxLength = 160): string {
+function summarize(markdown: string, fallback: string, maxLength?: number): string;
+function summarize(markdown: string, fallback: null, maxLength?: number): string | null;
+function summarize(markdown: string, fallback: string | null, maxLength = 160): string | null {
 	const paragraph = markdown
 		.replace(/```[\s\S]*?```/g, '')
-		.split(/\n{2,}/)
-		.map((block) => block.trim())
+		.split(/\r?\n\s*\r?\n/)
+		// Drop heading lines, so a "# Title" written directly above the first
+		// paragraph doesn't hide that paragraph.
+		.map((block) =>
+			block
+				.split(/\r?\n/)
+				.filter((line) => !/^#{1,6}\s/.test(line.trim()))
+				.join(' ')
+				.trim(),
+		)
 		.find((block) => block && !/^(#|>|[-*+]\s|\d+\.\s|!\[|\||<)/.test(block));
 
 	if (!paragraph) return fallback;
@@ -212,6 +251,26 @@ function parseRatingFile(raw: string | undefined, slug: string): { rating: numbe
 	return { rating, price };
 }
 
+function parseVerdict(raw: string | undefined): Verdict | null {
+	if (!raw?.trim()) return null;
+	const lines = raw
+		.split(/\r?\n/)
+		.map((line) => line.trim())
+		.filter(Boolean);
+	const verdict: Verdict = { summary: '', pros: [], cons: [] };
+	for (const line of lines) {
+		if (line.startsWith('+')) verdict.pros.push(line.slice(1).trim());
+		else if (line.startsWith('-')) verdict.cons.push(line.slice(1).trim());
+		else if (!verdict.summary) verdict.summary = line;
+	}
+	return verdict;
+}
+
+function readingMinutes(markdown: string): number {
+	const words = markdown.replace(/```[\s\S]*?```/g, '').split(/\s+/).filter(Boolean).length;
+	return Math.max(1, Math.round(words / 220));
+}
+
 /** Every review, newest first. */
 export function getReviews(): Review[] {
 	const markdown = bySlug(markdownFiles);
@@ -262,6 +321,10 @@ export function getReviews(): Review[] {
 			Content: post.Content,
 			hasTitleHeading: Boolean(titleHeading),
 			description: summarize(post.rawContent(), `A review of ${title}.`),
+			excerpt: summarize(post.rawContent(), null),
+			category: categoryFiles[`/${REVIEWS_DIR}/${slug}/category.txt`]?.trim() || 'Other',
+			readingMinutes: readingMinutes(post.rawContent()),
+			verdict: parseVerdict(verdictFiles[`/${REVIEWS_DIR}/${slug}/verdict.txt`]),
 		};
 	});
 
