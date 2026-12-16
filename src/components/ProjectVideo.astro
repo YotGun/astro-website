@@ -1,0 +1,212 @@
+---
+import type { Project } from '../data/projects';
+
+interface Props {
+	project: Project;
+}
+
+const { title, media } = Astro.props.project;
+---
+
+<div class="player" data-player>
+	<video
+		src={media.src}
+		poster={media.poster}
+		width={media.width}
+		height={media.height}
+		muted
+		loop
+		playsinline
+		controls
+		preload="metadata"
+		aria-label={`${title} demo video`}
+	></video>
+	<div class="controls" hidden>
+		<button type="button" data-play aria-label="Play">
+			<svg viewBox="0 0 16 16" aria-hidden="true">
+				<path class="play" d="M3 1L15 8L3 15Z" />
+				<path class="pause" d="M3 2H6V14H3ZM10 2H13V14H10Z" />
+			</svg>
+		</button>
+		<span class="elapsed">00:00</span>
+		<input type="range" aria-label="Seek" min="0" max="0" value="0" step="0.1" />
+		<span class="duration">00:00</span>
+		<button type="button" data-sound aria-label="Unmute">
+			<svg viewBox="0 0 16 16" aria-hidden="true">
+				<path d="M1 6H4L8 2V14L4 10H1Z" />
+				<path class="muted" d="M10 6L15 11M15 6L10 11" fill="none" stroke="currentColor" stroke-width="1.5" />
+				<path class="audible" d="M10 5Q13 8 10 11M12 2Q18 8 12 14" fill="none" stroke="currentColor" stroke-width="1.5" />
+			</svg>
+		</button>
+		<button type="button" data-fullscreen aria-label="Enter fullscreen">
+			<svg viewBox="0 0 16 16" aria-hidden="true">
+				<path d="M2 6V2H6M10 2H14V6M14 10V14H10M6 14H2V10" fill="none" stroke="currentColor" stroke-width="1.5" />
+			</svg>
+		</button>
+	</div>
+</div>
+
+<script>
+	const player = document.querySelector<HTMLElement>('[data-player]');
+	// Keep native controls when container fullscreen is unavailable.
+	if (player && document.fullscreenEnabled) {
+		const video = player.querySelector('video')!;
+		const controls = player.querySelector<HTMLElement>('.controls')!;
+		const play = player.querySelector<HTMLButtonElement>('[data-play]')!;
+		const sound = player.querySelector<HTMLButtonElement>('[data-sound]')!;
+		const fullscreen = player.querySelector<HTMLButtonElement>('[data-fullscreen]')!;
+		const seek = player.querySelector('input')!;
+		const elapsed = player.querySelector('.elapsed')!;
+		const duration = player.querySelector('.duration')!;
+		const time = (seconds: number) =>
+			[Math.floor(seconds / 60), Math.floor(seconds % 60)].map((n) => String(n).padStart(2, '0')).join(':');
+
+		const updateTime = () => {
+			const length = Number.isFinite(video.duration) ? video.duration : 0;
+			seek.max = String(length);
+			seek.value = String(video.currentTime);
+			seek.style.setProperty('--played', `${length ? video.currentTime / length * 100 : 0}%`);
+			seek.setAttribute('aria-valuetext', time(video.currentTime));
+			elapsed.textContent = time(video.currentTime);
+			duration.textContent = time(length);
+		};
+		const updateButtons = () => {
+			play.setAttribute('aria-label', video.paused ? 'Play' : 'Pause');
+			sound.setAttribute('aria-label', video.muted ? 'Unmute' : 'Mute');
+			fullscreen.setAttribute('aria-label', document.fullscreenElement ? 'Exit fullscreen' : 'Enter fullscreen');
+		};
+		const togglePlayback = () => {
+			if (video.paused) video.play().catch(() => {});
+			else video.pause();
+		};
+
+		video.addEventListener('timeupdate', updateTime);
+		video.addEventListener('durationchange', updateTime);
+		video.addEventListener('play', updateButtons);
+		video.addEventListener('pause', updateButtons);
+		video.addEventListener('volumechange', updateButtons);
+		document.addEventListener('fullscreenchange', updateButtons);
+		play.addEventListener('click', togglePlayback);
+		video.addEventListener('click', togglePlayback);
+		seek.addEventListener('input', () => {
+			video.currentTime = seek.valueAsNumber;
+			updateTime();
+		});
+		sound.addEventListener('click', () => {
+			video.muted = !video.muted;
+		});
+		fullscreen.addEventListener('click', () => {
+			if (document.fullscreenElement) document.exitFullscreen();
+			else player.requestFullscreen();
+		});
+
+		updateButtons();
+		updateTime();
+		video.controls = false;
+		controls.hidden = false;
+		if (!matchMedia('(prefers-reduced-motion: reduce)').matches) video.play().catch(() => {});
+	}
+</script>
+
+<style>
+	.player {
+		display: flex;
+		flex-direction: column;
+	}
+
+	video {
+		display: block;
+		width: 100%;
+		height: auto;
+		min-height: 0;
+		flex: 1;
+		cursor: pointer;
+	}
+
+	.controls:not([hidden]) {
+		display: flex;
+		align-items: center;
+		gap: clamp(0.25rem, 1vw, 0.75rem);
+		padding: 0.25rem;
+		border-top: 1px solid var(--surface-border);
+		background: var(--bg-raised);
+		font-size: var(--label);
+	}
+
+	button {
+		display: grid;
+		place-items: center;
+		width: 2.5rem;
+		height: 2.5rem;
+		border: 0;
+		background: transparent;
+		color: var(--text);
+		cursor: pointer;
+		transition: background-color var(--dur-fast), color var(--dur-fast);
+	}
+
+	button:is(:hover, :focus-visible) {
+		background: var(--surface-hover);
+		color: white;
+	}
+
+	button:active {
+		background: var(--surface-border-hover);
+	}
+
+	svg {
+		width: 1rem;
+		fill: currentColor;
+	}
+
+	[aria-label='Play'] .pause, [aria-label='Pause'] .play,
+	[aria-label='Unmute'] .audible, [aria-label='Mute'] .muted {
+		display: none;
+	}
+
+	.duration {
+		color: var(--text-muted);
+	}
+
+	input {
+		appearance: none;
+		flex: 1;
+		min-width: 0;
+		height: 2rem;
+		margin: 0;
+		background: linear-gradient(to right, var(--invert) var(--played), var(--surface-border-hover) 0)
+			center / 100% 2px no-repeat;
+		cursor: pointer;
+		transition: background-size var(--dur-fast);
+	}
+
+	input:is(:hover, :focus-visible) {
+		background-size: 100% 4px;
+	}
+
+	input::-webkit-slider-runnable-track {
+		background: transparent;
+		height: 2px;
+	}
+
+	input::-webkit-slider-thumb {
+		appearance: none;
+		width: 4px;
+		height: 1rem;
+		margin-top: calc(1px - 0.5rem);
+		background: var(--invert);
+	}
+
+	input::-moz-range-track {
+		background: transparent;
+		height: 2px;
+	}
+
+	input::-moz-range-thumb {
+		width: 4px;
+		height: 1rem;
+		border: 0;
+		border-radius: 0;
+		background: var(--invert);
+	}
+</style>

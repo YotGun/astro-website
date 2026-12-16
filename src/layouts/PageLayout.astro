@@ -29,7 +29,7 @@ const { center = false, ...rest } = Astro.props;
 	.page {
 		width: min(100% - 2 * var(--page-pad), var(--page-max));
 		margin-inline: auto;
-		padding-block: clamp(2.5rem, 7vh, 4.5rem) clamp(3rem, 8vh, 5rem);
+		padding-block: clamp(2rem, 4vw, 3.5rem) 0;
 	}
 
 	.page--center {
@@ -37,7 +37,7 @@ const { center = false, ...rest } = Astro.props;
 		flex-direction: column;
 		align-items: center;
 		justify-content: center;
-		min-height: calc(100dvh - 4.25rem - 12rem);
+		min-height: calc(100dvh - var(--header-height) - 12rem);
 		text-align: center;
 	}
 </style>

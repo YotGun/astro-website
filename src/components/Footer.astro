@@ -39,59 +39,61 @@ const year = new Date().getFullYear();
 		</div>
 	</div>
 
-	<p class="site-footer__legal">© {year} Regan Ng<br />Hosted on Cloudflare</p>
+	<p class="site-footer__legal"><span>© {year} Regan Ng</span><span>Hosted on Cloudflare</span></p>
 </footer>
 
 <style>
 	.site-footer {
-		position: relative;
-		z-index: 1;
 		width: min(100% - 2 * var(--page-pad), var(--page-max));
-		margin-inline: auto;
-		padding-block: 3rem 2rem;
-		border-top: 1px solid var(--surface-border);
+		margin: clamp(3rem, 6vw, 5rem) auto 2rem;
+		border: 1px solid var(--surface-border);
+		background: var(--bg-raised);
+		font-size: var(--control);
 	}
 
 	.site-footer__inner {
 		display: grid;
 		grid-template-columns: 2fr 1fr 1fr;
-		gap: 2rem;
+		gap: 1px;
+		background: var(--surface-border);
+	}
+
+	.site-footer__inner > * {
+		padding: var(--panel-pad);
+		background: var(--bg-raised);
 	}
 
 	.site-footer__name {
-		margin: 0;
-		font-family: var(--font-mono);
-		font-weight: 600;
-	}
-
-
-	.site-footer__email {
-		font-family: var(--font-mono);
-		font-size: 0.9rem;
-		color: var(--accent);
+		margin: 0 0 0.25rem;
+		font-size: 1rem;
+		font-weight: 650;
 	}
 
 	.site-footer__heading {
 		margin: 0 0 0.75rem;
-		font-family: var(--font-mono);
-		font-size: 0.75rem;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
+		font-size: var(--label);
 		color: var(--text-faint);
 	}
 
 	.site-footer__col ul {
 		display: grid;
-		gap: 0.45rem;
+		gap: 0.25rem;
 		margin: 0;
 		padding: 0;
 		list-style: none;
-		font-size: 0.95rem;
+	}
+
+	.site-footer .link {
+		padding-block: 0.25rem;
 	}
 
 	.site-footer__legal {
-		margin: 2.5rem 0 0;
-		font-size: 0.8rem;
+		display: flex;
+		justify-content: space-between;
+		margin: 0;
+		padding: 0.75rem var(--panel-pad);
+		border-top: 1px solid var(--surface-border);
+		font-size: var(--label);
 		color: var(--text-faint);
 	}
 
@@ -102,6 +104,10 @@ const year = new Date().getFullYear();
 
 		.site-footer__intro {
 			grid-column: 1 / -1;
+		}
+
+		.site-footer__legal {
+			flex-direction: column;
 		}
 	}
 </style>

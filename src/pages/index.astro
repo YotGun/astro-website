@@ -7,7 +7,6 @@ import ReviewMedia from '../components/ReviewMedia.astro';
 import Rating from '../components/Rating.astro';
 import { EMAIL, SITE_DESCRIPTION, SITE_TITLE, SOCIALS } from '../consts';
 import { jobs } from '../data/experience';
-import { projects } from '../data/projects';
 import { getReviews } from '../lib/reviews';
 import headerImg from '../assets/headerimg.jpeg';
 import catImg from '../assets/jojizoom.jpeg';
@@ -27,8 +26,9 @@ const jsonLd = {
 
 <Layout title={SITE_TITLE} description={SITE_DESCRIPTION} jsonLd={jsonLd}>
 	<!-- ---------- Bento hero ---------- -->
-	<section class="bento" aria-label="Introduction">
-		<div class="tile tile--intro card" data-reveal>
+	<section class:list={['bento', { 'bento--no-review': !latest }]} aria-label="Introduction">
+		<div class="tile tile--intro">
+			<p class="eyebrow" data-index="01 /" aria-hidden="true">Introduction</p>
 			<h1 class="intro__name">Regan Ng</h1>
 			<p class="intro__role">
 				Here you'll find some of the things I've made, or at least tried making.
@@ -36,17 +36,17 @@ const jsonLd = {
 			</p>
 			<div class="intro__actions">
 				<a href="#projects" class="btn btn--primary">
-					View projects <span class="btn__arrow" aria-hidden="true">→</span>
+					View projects <span class="action-arrow" aria-hidden="true">↗</span>
 				</a>
 			</div>
 		</div>
 
-		<figure class="tile tile--photo card" data-reveal>
+		<figure class="tile tile--photo">
 			<Picture
 				src={headerImg}
 				alt="Regan looking at a phone in a museum exhibit"
 				widths={[480, 720, 960]}
-				sizes="(max-width: 640px) 100vw, 50vw"
+				sizes="(max-width: 700px) 100vw, 50vw"
 				formats={['avif', 'webp']}
 				loading="eager"
 				fetchpriority="high"
@@ -55,29 +55,31 @@ const jsonLd = {
 
 		{
 			latest && (
-				<a class="tile tile--latest card fx-lift" href={`/reviews/${latest.slug}/`} data-reveal>
+				<a class="tile tile--latest interactive" href={`/reviews/${latest.slug}/`}>
 					<div class="latest__media">
 						<ReviewMedia
 							media={latest.thumbnail}
 							widths={[360, 560]}
-							sizes="(max-width: 640px) 7rem, (max-width: 1000px) 50vw, 14rem"
+							sizes="(max-width: 960px) 33vw, 15rem"
 							loading="eager"
 						/>
 					</div>
 					<div class="latest__body">
-						<p class="tile__label">Latest review</p>
-						<p class="latest__title">{latest.title}</p>
-						{latest.rating !== null && <Rating rating={latest.rating} scale={1} />}
+						<p class="eyebrow" data-index="02 /">Latest review</p>
+						<div class="latest__summary">
+							<p class="latest__title">{latest.title}</p>
+							{latest.rating !== null && <Rating rating={latest.rating} scale={1} />}
+						</div>
 						<span class="latest__more">
-							Read it <span aria-hidden="true">→</span>
+							Read it <span class="action-arrow" aria-hidden="true">↗</span>
 						</span>
 					</div>
 				</a>
 			)
 		}
 
-		<div class="tile tile--now card" data-reveal>
-			<p class="tile__label">Currently</p>
+		<div class="tile tile--now">
+			<p class="eyebrow" data-index="03 /">Currently</p>
 			<dl class="now">
 				<div>
 					<dt>Studying</dt>
@@ -90,9 +92,12 @@ const jsonLd = {
 			</dl>
 		</div>
 
-		<div class="tile tile--social card" data-reveal>
-			<p class="tile__label">Say hi</p>
-			<a class="social__email" href={`mailto:${EMAIL}`}>{EMAIL}</a>
+		<div class="tile tile--social">
+			<p class="eyebrow" data-index="04 /">Say hi</p>
+			<a class="social__email" href={`mailto:${EMAIL}`}>
+				<span class="link">{EMAIL}</span>
+				<span class="action-arrow" aria-hidden="true">↗</span>
+			</a>
 			<ul class="social__list" role="list">
 				{
 					SOCIALS.map((social) => (
@@ -110,8 +115,8 @@ const jsonLd = {
 
 	<!-- ---------- About ---------- -->
 	<section id="about" class="section about">
-		<div class="about__copy" data-reveal>
-			<p class="eyebrow">// about</p>
+		<div class="about__copy">
+			<p class="eyebrow" data-index="05">// about</p>
 			<h2 class="section__title">A bit about me</h2>
 			<p>
 				I'm a Computing Science student at the University of Alberta, minoring in Mathematics. I moved to Edmonton from
@@ -126,12 +131,12 @@ const jsonLd = {
 			</p>
 		</div>
 
-		<figure class="about__media" data-reveal>
+		<figure class="about__media">
 			<Picture
 				src={catImg}
 				alt="Close-up of Joji the cat staring into the camera"
 				widths={[480, 800, 1200]}
-				sizes="(max-width: 900px) 100vw, 32rem"
+				sizes="(max-width: 960px) 100vw, 38rem"
 				formats={['avif', 'webp']}
 				class="about__img"
 			/>
@@ -139,256 +144,246 @@ const jsonLd = {
 	</section>
 
 	<WorkHistory jobs={jobs} />
-	<ProjectList projects={projects} />
+	<ProjectList />
 </Layout>
 
 <style>
-	/* ---------- Bento hero ---------- */
-
 	.bento {
-		position: relative;
-		z-index: 1;
 		display: grid;
 		grid-template-columns: repeat(4, minmax(0, 1fr));
 		grid-template-areas:
 			'intro intro photo photo'
-			'intro intro photo photo'
 			'latest latest now social';
-		gap: clamp(0.75rem, 1.4vw, 1rem);
+		gap: 1px;
 		width: min(100% - 2 * var(--page-pad), var(--page-max));
-		margin: clamp(1.25rem, 4vh, 2.5rem) auto 0;
+		margin: clamp(1.5rem, 3vw, 2.5rem) auto 0;
+		border: 1px solid var(--surface-border);
+		background: var(--surface-border);
+	}
+
+	.bento--no-review {
+		grid-template-areas:
+			'intro intro photo photo'
+			'now now social social';
 	}
 
 	.tile {
-		position: relative;
 		min-width: 0;
 		margin: 0;
-		padding: clamp(1.1rem, 2vw, 1.5rem);
-		overflow: hidden;
+		background: var(--bg-raised);
 	}
-
-	.tile__label {
-		margin: 0 0 0.75rem;
-		font-family: var(--font-mono);
-		font-size: 0.72rem;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
-		color: var(--text-faint);
-	}
-
-	/* Intro */
 
 	.tile--intro {
+		--pad: clamp(1.5rem, 3vw, 2.5rem);
 		grid-area: intro;
 		display: flex;
 		flex-direction: column;
-		justify-content: flex-end;
-		padding: clamp(1.5rem, 3.5vw, 2.75rem);
-		background:
-			radial-gradient(ellipse 80% 70% at 0% 0%, rgba(63, 209, 179, 0.12), transparent 60%),
-			radial-gradient(ellipse 70% 60% at 100% 100%, rgba(150, 80, 220, 0.18), transparent 60%),
-			var(--surface);
+		min-height: clamp(20rem, 28vw, 24rem);
+		padding: var(--pad) var(--pad) 0;
 	}
 
 	.intro__name {
-		margin: 0.25rem 0 1rem;
-		font-family: var(--font-mono);
-		font-size: clamp(2.75rem, 7vw, 5.25rem);
-		font-weight: 700;
-		letter-spacing: -0.06em;
-		line-height: 1.15;
-		padding-bottom: 0.08em;
-		background: linear-gradient(180deg, #ffffff 30%, #c9bfd6);
-		-webkit-background-clip: text;
-		background-clip: text;
-		color: transparent;
+		/* Compensate for the left side bearing of the large capital R. */
+		margin: auto 0 1.5rem -0.055em;
+		text-box: trim-both cap alphabetic;
+		font-size: clamp(3.5rem, 6.7vw, 5.5rem);
+		font-weight: 650;
+		letter-spacing: -0.075em;
+		line-height: 1;
+		color: white;
 	}
 
 	.intro__role {
-		max-width: 32rem;
-		margin: 0;
-		font-size: clamp(1.02rem, 1.5vw, 1.2rem);
-		line-height: 1.55;
-		color: var(--text-muted);
+		max-width: 48ch;
+		margin: 0 0 auto;
+		text-box: trim-both cap alphabetic;
+		font-size: clamp(0.8125rem, 1.1vw, 0.9375rem);
+		line-height: 1.7;
+		color: var(--copy);
 	}
 
 	.intro__actions {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.75rem;
-		margin-top: clamp(1.5rem, 3vh, 2.25rem);
+		margin: 1.5rem calc(-1 * var(--pad)) 0;
 	}
 
-	/* Photo */
+	.tile--intro .eyebrow {
+		margin-bottom: 1.5rem;
+	}
+
+	.intro__actions .btn {
+		width: 100%;
+		justify-content: space-between;
+		min-height: 3rem;
+		padding-inline: var(--pad);
+		font-size: 0.8125rem;
+	}
+
+	.action-arrow {
+		font-size: 1rem;
+	}
 
 	.tile--photo {
 		grid-area: photo;
-		padding: 0;
-		min-height: 16rem;
+		position: relative;
 	}
-
-	.tile--photo :global(img) {
-		position: absolute;
-		inset: 0;
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
-	}
-
-	/* Latest review */
 
 	.tile--latest {
 		grid-area: latest;
 		display: grid;
-		grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-		align-items: stretch;
-		padding: 0;
+		grid-template-columns: 40% minmax(0, 1fr);
 	}
 
-	/* The picture fills the left part of the tile edge to edge, so it never sets the tile's height. */
 	.latest__media {
 		position: relative;
-		min-height: 9rem;
-		overflow: hidden;
-		background: var(--bg-raised);
 	}
 
-	.latest__media :global(picture) {
-		display: contents;
-	}
-
-	.latest__media :global(:is(img, video)) {
+	.tile--photo :global(img), .latest__media :global(:is(img, video)) {
 		position: absolute;
 		inset: 0;
-		display: block;
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
-		transition: transform 0.8s var(--ease-out);
 	}
 
-	.tile--latest:is(:hover, :focus-visible) .latest__media :global(:is(img, video)) {
-		transform: scale(1.06);
+	.latest__body, .tile--now, .tile--social {
+		display: flex;
+		flex-direction: column;
+		padding: var(--panel-pad);
 	}
 
 	.latest__body {
-		display: grid;
-		align-content: center;
-		justify-items: start;
-		gap: 0.5rem;
-		padding: clamp(1rem, 1.8vw, 1.35rem);
+		justify-content: space-between;
+		gap: 1.25rem;
 	}
 
-	.latest__body .tile__label {
-		margin: 0;
+	.latest__body .eyebrow, .tile--social .eyebrow {
+		margin-bottom: 0;
+	}
+
+	.latest__summary {
+		display: grid;
+		gap: 0.75rem;
 	}
 
 	.latest__title {
 		margin: 0;
-		font-family: var(--font-mono);
-		font-size: 1.05rem;
+		text-box: trim-both cap alphabetic;
+		overflow-wrap: anywhere;
+		font-size: clamp(1rem, 1.4vw, 1.125rem);
 		font-weight: 600;
-		letter-spacing: -0.02em;
+		letter-spacing: -0.035em;
 		line-height: 1.3;
 	}
 
 	.latest__more {
-		font-family: var(--font-mono);
-		font-size: 0.8rem;
-		color: var(--accent);
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		font-size: var(--control);
+		line-height: 1rem;
 	}
-
-	/* Currently */
 
 	.tile--now {
 		grid-area: now;
 	}
 
-	/* The bottom row stays short so the hero fits on one screen. */
-	:is(.tile--now, .tile--social) {
-		padding: clamp(0.9rem, 1.6vw, 1.2rem) clamp(1rem, 1.8vw, 1.35rem);
-	}
-
 	.now {
 		display: grid;
-		gap: 0.5rem;
+		gap: 1rem;
 		margin: 0;
 	}
 
 	.now dt {
-		font-family: var(--font-mono);
-		font-size: 0.72rem;
-		color: var(--accent);
+		font-size: var(--label);
+		line-height: 1rem;
+		color: var(--text-faint);
 	}
 
 	.now dd {
-		margin: 0;
-		font-size: 0.9rem;
-		line-height: 1.4;
+		margin: 0.25rem 0 0;
+		font-size: 0.8125rem;
+		line-height: 1.125rem;
 	}
-
-	/* Social */
 
 	.tile--social {
 		grid-area: social;
-		display: flex;
-		flex-direction: column;
 	}
 
 	.social__email {
-		font-family: var(--font-mono);
-		font-size: 0.85rem;
-		color: var(--text);
+		display: flex;
+		flex: 1;
+		min-height: 4.5rem;
+		justify-content: space-between;
+		align-items: center;
+		gap: 0.25rem;
+		font-size: clamp(0.8125rem, 1.15vw, 0.9375rem);
 		overflow-wrap: anywhere;
-		text-decoration: underline;
-		text-decoration-color: var(--accent);
-		text-underline-offset: 0.25em;
+	}
+
+	.social__email .link {
+		color: var(--text);
+	}
+
+	.social__email:is(:hover, :focus-visible) .link {
+		color: white;
+	}
+
+	.social__email:is(:hover, :focus-visible) .link::after {
+		transform: scaleX(1);
 	}
 
 	.social__list {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.5rem 1.25rem;
-		margin: auto 0 0;
-		padding: 0.85rem 0 0;
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 1px;
+		margin: 0 calc(-1 * var(--panel-pad)) calc(-1 * var(--panel-pad));
+		padding: 1px 0 0;
 		list-style: none;
+		background: var(--surface-border);
 	}
 
 	.social__link {
-		display: inline-flex;
+		display: flex;
+		justify-content: center;
 		align-items: center;
-		gap: 0.6rem;
-		font-size: 0.92rem;
-		color: var(--text-muted);
-		transition: color var(--dur-fast) ease;
+		gap: 0.5rem;
+		min-height: 2.75rem;
+		font-size: var(--control);
+		background: var(--inset);
+		transition: background-color var(--dur-fast), color var(--dur-fast);
 	}
 
 	.social__link img {
+		width: 0.875rem;
+		height: 0.875rem;
 		filter: invert(1);
-		opacity: 0.8;
+		transition: filter var(--dur-fast);
 	}
 
-	.social__link:hover {
-		color: var(--text);
+	.social__link:is(:hover, :focus-visible) {
+		background: var(--invert);
+		color: var(--ink);
 	}
 
-	/* ---------- About ---------- */
+	.social__link:is(:hover, :focus-visible) img {
+		filter: none;
+	}
 
 	.about {
 		display: grid;
-		grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-		align-items: center;
-		gap: clamp(2rem, 5vw, 4rem);
-		padding-top: clamp(4.5rem, 12vh, 8rem);
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		align-items: start;
+	}
+
+	.about__copy {
+		padding-right: clamp(2rem, 4vw, 4rem);
 	}
 
 	.about__copy p:not(.eyebrow) {
 		margin: 0 0 1rem;
-		font-size: clamp(1rem, 1.2vw, 1.08rem);
-		line-height: 1.75;
-		color: var(--text-muted);
+		line-height: 1.8;
+		color: var(--copy);
 	}
-
 
 	.about__media {
 		margin: 0;
@@ -401,61 +396,74 @@ const jsonLd = {
 		aspect-ratio: 4 / 3;
 		object-fit: cover;
 		border: 1px solid var(--surface-border);
-		border-radius: var(--radius);
-		background: var(--bg-raised);
 	}
 
-
-	/* ---------- Responsive ---------- */
-
-	@media (max-width: 1000px) {
+	@media (max-width: 960px) {
 		.bento {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 			grid-template-areas:
-				'intro intro'
-				'photo latest'
-				'photo now'
-				'social social';
+				'intro photo'
+				'latest latest'
+				'now social';
 		}
 
-		.tile--latest {
-			grid-template-columns: minmax(0, 1fr);
+		.bento--no-review {
+			grid-template-areas: 'intro photo' 'now social';
 		}
 
 		.latest__media {
-			aspect-ratio: 16 / 9;
+			min-height: 11rem;
+		}
+
+		.tile--latest {
+			grid-template-columns: 33% minmax(0, 1fr);
+		}
+
+		.about {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 1rem;
+		}
+
+		.about__copy {
+			padding: 0;
 		}
 	}
 
-	@media (max-width: 640px) {
+	@media (max-width: 700px) {
 		.bento {
 			grid-template-columns: minmax(0, 1fr);
-			grid-template-areas:
-				'intro'
-				'photo'
-				'latest'
-				'now'
-				'social';
+			grid-template-areas: 'intro' 'photo' 'latest' 'now' 'social';
+		}
+
+		.bento--no-review {
+			grid-template-areas: 'intro' 'photo' 'now' 'social';
+		}
+
+		.tile--intro {
+			--pad: var(--panel-pad);
+			min-height: auto;
+		}
+
+		.intro__name {
+			font-size: clamp(2.5rem, 12vw, 4rem);
 		}
 
 		.tile--photo {
 			aspect-ratio: 3 / 2;
-			min-height: 0;
-		}
-
-		.tile--latest {
-			grid-template-columns: 7rem minmax(0, 1fr);
 		}
 
 		.latest__media {
-			aspect-ratio: auto;
+			min-height: 0;
+		}
+
+		.now {
+			grid-template-columns: 1.2fr 1fr;
 		}
 	}
 
-	@media (max-width: 900px) {
-		.about {
-			grid-template-columns: minmax(0, 1fr);
+	@media (max-width: 400px) {
+		.now {
+			grid-template-columns: 1fr;
 		}
 	}
-
 </style>

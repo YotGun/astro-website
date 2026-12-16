@@ -12,8 +12,10 @@ const isHome = pathname === '/';
 // so on any other page those links point back to it.
 const homeAnchor = (hash: string) => (isHome ? hash : `/${hash}`);
 
-// "Reviews" stays lit on /reviews/some-review too.
-const isCurrent = (href: string) => !href.includes('#') && (pathname === href || pathname.startsWith(`${href}/`));
+const isCurrent = (href: string) => {
+	if (href.endsWith('#projects')) return pathname.startsWith('/projects/');
+	return pathname === href || pathname.startsWith(`${href}/`);
+};
 
 const navItems = [
 	{ label: 'About', href: homeAnchor('#about') },
@@ -50,9 +52,9 @@ const navItems = [
 									<a
 										href={item.href}
 										class="site-header__link"
-										aria-current={isCurrent(item.href) ? 'page' : undefined}
+										aria-current={isCurrent(item.href) ? 'location' : undefined}
 									>
-										{item.label}
+										<span>{item.label}</span>
 									</a>
 								</li>
 							))}
@@ -76,6 +78,12 @@ const navItems = [
 		};
 
 		toggle.addEventListener('click', () => setOpen(toggle.getAttribute('aria-expanded') !== 'true'));
+		const closeOutside = (event: Event) => {
+			if (header.classList.contains('is-open') && !header.contains(event.target as Node)) setOpen(false);
+		};
+		document.addEventListener('pointerdown', closeOutside);
+		document.addEventListener('focusin', closeOutside);
+		matchMedia('(max-width: 720px)').addEventListener('change', () => setOpen(false));
 		// Close after picking a link (same-page anchors don't navigate away).
 		nav.addEventListener('click', (event) => {
 			if ((event.target as Element).closest('a')) setOpen(false);
@@ -88,132 +96,140 @@ const navItems = [
 		});
 	}
 
-	// A hairline border appears once the page has scrolled under the header.
-	const onScroll = () => header?.classList.toggle('is-scrolled', window.scrollY > 8);
-	onScroll();
-	window.addEventListener('scroll', onScroll, { passive: true });
+	// Keep the selected segment in sync with the visible home section.
+	const sections = [...document.querySelectorAll<HTMLAnchorElement>('[data-nav] a[href^="#"]')]
+		.map((link) => ({ link, section: document.querySelector<HTMLElement>(link.hash) }));
+	if (sections.length) {
+		const updateNav = () => {
+			const atEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1;
+			const current = atEnd
+				? sections.at(-1)
+				: sections.filter(({ section }) => section && section.getBoundingClientRect().top <= 100).at(-1);
+			for (const item of sections) {
+				if ((item === current) === item.link.hasAttribute('aria-current')) continue;
+				if (item === current) item.link.setAttribute('aria-current', 'location');
+				else item.link.removeAttribute('aria-current');
+			}
+		};
+		updateNav();
+		window.addEventListener('scroll', updateNav, { passive: true });
+		window.addEventListener('resize', updateNav);
+	}
 </script>
 
 <style>
 	.site-header {
 		position: fixed;
-		top: 0;
-		right: 0;
-		left: 0;
+		inset: 0 0 auto;
 		z-index: 50;
-		border-bottom: 1px solid transparent;
-		background: rgba(13, 10, 17, 0.6);
-		backdrop-filter: blur(14px) saturate(140%);
-		-webkit-backdrop-filter: blur(14px) saturate(140%);
-		transition:
-			border-color var(--dur-base) ease,
-			background-color var(--dur-base) ease;
-	}
-
-	.site-header.is-scrolled {
-		border-bottom-color: var(--surface-border);
-		background: rgba(13, 10, 17, 0.82);
+		border-bottom: 1px solid var(--surface-border);
+		background: var(--bg-raised);
 	}
 
 	.site-header__inner {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		gap: 1rem;
 		width: min(100% - 2 * var(--page-pad), var(--page-max));
-		height: 4.25rem;
+		height: var(--header-height);
 		margin-inline: auto;
 	}
 
 	.site-header__logo {
-		font-family: var(--font-mono);
-		font-size: 0.95rem;
-		font-weight: 600;
-		letter-spacing: -0.02em;
-		white-space: nowrap;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.625rem;
+		font-size: 0.875rem;
+		font-weight: 700;
+		color: white;
 	}
 
 	.site-header__prompt {
-		color: var(--accent);
+		display: grid;
+		place-items: center;
+		width: 2.25rem;
+		height: 2.25rem;
+		background: var(--invert);
+		color: var(--ink);
+		transition: background-color var(--dur-fast), color var(--dur-fast);
+	}
+
+	.site-header__logo:is(:hover, :focus-visible) .site-header__prompt {
+		background: var(--surface-hover);
+		color: white;
 	}
 
 	.site-header__list {
-		display: flex;
-		align-items: center;
-		gap: 0.25rem;
+		display: grid;
+		grid-template-columns: repeat(4, 7rem);
+		gap: 1px;
 		margin: 0;
 		padding: 0;
 		list-style: none;
+		border: 1px solid var(--surface-border);
+		background: var(--surface-border);
 	}
 
 	.site-header__link {
-		display: block;
-		padding: 0.5rem 0.85rem;
-		border-radius: 8px;
-		font-family: var(--font-mono);
-		font-size: 0.85rem;
-		font-weight: 500;
+		display: grid;
+		place-items: center;
+		min-height: 2.125rem;
+		padding-inline: 0.75rem;
+		background: var(--inset);
+		font-size: var(--control);
+		font-weight: 600;
+		line-height: 1.25;
 		color: var(--text-muted);
-		transition:
-			color var(--dur-fast) ease,
-			background-color var(--dur-fast) ease;
+		transition: color var(--dur-fast), background-color var(--dur-fast);
 	}
 
-	.site-header__link:hover {
-		color: var(--text);
+	.site-header__link span {
+		text-box: trim-both cap alphabetic;
+	}
+
+	.site-header__link:is(:hover, :focus-visible), .site-header__toggle:is(:hover, :focus-visible) {
+		color: white;
 		background: var(--surface-hover);
 	}
 
-	.site-header__link[aria-current='page'] {
-		color: var(--text);
-		background: var(--accent-soft);
+	.site-header__link[aria-current] {
+		color: var(--ink);
+		background: var(--invert);
 	}
 
 	.site-header__toggle {
 		display: none;
+		transition: background-color var(--dur-fast);
 	}
-
-	/* ---------- Phones: menu button + drop-down panel ---------- */
 
 	@media (max-width: 720px) {
 		.site-header__toggle {
 			display: grid;
 			place-items: center;
-			width: 2.6rem;
-			height: 2.6rem;
-			margin-right: -0.5rem;
-			border: 0;
-			border-radius: 8px;
-			background: transparent;
+			width: 2.5rem;
+			height: 2.5rem;
+			border: 1px solid var(--surface-border);
+			background: var(--inset);
 			color: var(--text);
 			cursor: pointer;
 		}
 
-		.site-header__bars,
-		.site-header__bars::before,
-		.site-header__bars::after {
+		.site-header__bars, .site-header__bars::before, .site-header__bars::after {
 			display: block;
-			width: 1.15rem;
+			width: 1.125rem;
 			height: 2px;
-			border-radius: 2px;
 			background: currentColor;
-			transition:
-				transform var(--dur-base) var(--ease-out),
-				opacity var(--dur-fast) ease;
+			transition: transform var(--motion), background-color var(--dur-fast);
 		}
 
 		.site-header__bars {
 			position: relative;
 		}
 
-		.site-header__bars::before,
-		.site-header__bars::after {
+		.site-header__bars::before, .site-header__bars::after {
 			content: '';
 			position: absolute;
 			left: 0;
-		}
-
-		.site-header__bars::before {
 			top: -6px;
 		}
 
@@ -235,18 +251,13 @@ const navItems = [
 
 		.site-header__nav {
 			position: absolute;
-			top: 100%;
-			right: 0;
-			left: 0;
-			border-bottom: 1px solid var(--surface-border);
-			background: rgba(13, 10, 17, 0.96);
+			inset: 100% 0 auto;
+			max-height: calc(100dvh - var(--header-height));
+			overflow-y: auto;
 			visibility: hidden;
 			opacity: 0;
-			transform: translateY(-6px);
-			transition:
-				opacity var(--dur-base) ease,
-				transform var(--dur-base) var(--ease-out),
-				visibility 0s linear var(--dur-base);
+			transform: translateY(-4px);
+			transition: opacity var(--dur-fast), transform var(--motion), visibility 0s var(--dur-fast);
 		}
 
 		.is-open .site-header__nav {
@@ -256,27 +267,14 @@ const navItems = [
 			transition-delay: 0s;
 		}
 
-		.is-open {
-			background: rgba(13, 10, 17, 0.96);
-		}
-
 		.site-header__list {
-			flex-direction: column;
-			align-items: stretch;
-			gap: 0;
-			padding: 0.5rem var(--page-pad) 1rem;
+			grid-template-columns: 1fr;
 		}
 
 		.site-header__link {
-			padding: 0.85rem 0.25rem;
-			border-radius: 0;
-			border-bottom: 1px solid var(--surface-border);
-			font-size: 1rem;
-		}
-
-		.site-header__link[aria-current='page'] {
-			background: none;
-			color: var(--accent);
+			justify-items: start;
+			min-height: 3rem;
+			padding-inline: var(--page-pad);
 		}
 	}
 </style>

@@ -1,0 +1,84 @@
+---
+interface Item {
+	href: string;
+	title: string;
+	label?: string;
+}
+
+interface Props {
+	label: string;
+	previous?: Item;
+	next?: Item;
+}
+
+const { label, previous, next } = Astro.props;
+---
+
+{
+	(previous || next) && (
+		<nav class="pager" aria-label={label}>
+			{[previous, next].map((item, index) => item && (
+				<a class="pager__link card interactive" rel={index ? 'next' : 'prev'} href={item.href}>
+					{item.label && <span class="pager__label">{item.label}</span>}
+					<span class="pager__title">{item.title}</span>
+				</a>
+			))}
+		</nav>
+	)
+}
+
+<style>
+	.pager {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 1rem;
+		margin-top: 3.5rem;
+		padding-top: 2rem;
+		border-top: 1px solid var(--surface-border);
+	}
+
+	.pager__link {
+		display: grid;
+		align-content: center;
+		gap: 0.625rem;
+		min-height: 4rem;
+		padding: 1.25rem var(--panel-pad);
+		overflow-wrap: anywhere;
+	}
+
+	.pager__link[rel='next'] {
+		grid-column: 2;
+		text-align: right;
+	}
+
+	.pager__label, .pager__title {
+		text-box: trim-both cap alphabetic;
+	}
+
+	.pager__label {
+		font-size: var(--control);
+		color: var(--text-muted);
+		transition: color var(--dur-fast);
+	}
+
+	.pager__title {
+		font-size: 0.875rem;
+		font-weight: 600;
+	}
+
+	.pager__link:is(:hover, :focus-visible) .pager__label {
+		color: white;
+	}
+
+	@media (max-width: 520px) {
+		.pager {
+			grid-template-columns: 1fr;
+			margin-top: 2rem;
+			padding-top: 1.5rem;
+		}
+
+		.pager__link[rel='next'] {
+			grid-column: 1;
+		}
+	}
+</style>

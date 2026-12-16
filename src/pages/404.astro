@@ -4,7 +4,7 @@ import { SITE_TITLE } from '../consts';
 ---
 
 <PageLayout title={`Page not found | ${SITE_TITLE}`} description="This page doesn't exist." center>
-	<div class="not-found" data-reveal>
+	<div class="not-found card">
 		<p class="not-found__cmd"><span aria-hidden="true">~/regan $</span> cd <span data-missing-path>that-page</span></p>
 		<p class="not-found__err">bash: cd: no such file or directory</p>
 		<h1>404</h1>
@@ -27,6 +27,8 @@ import { SITE_TITLE } from '../consts';
 		display: flex;
 		flex-direction: column;
 		align-items: center;
+		max-width: 100%;
+		padding: clamp(1.25rem, 4vw, 3.5rem);
 	}
 
 	.not-found__cmd,
@@ -38,12 +40,12 @@ import { SITE_TITLE } from '../consts';
 	}
 
 	.not-found__cmd {
-		color: var(--accent);
+		color: var(--text-muted);
 	}
 
 	.not-found__err {
 		margin-top: 0.25rem;
-		color: #f08ba0;
+		color: var(--danger);
 	}
 
 	.not-found h1 {

@@ -1,0 +1,19 @@
+---
+import PageLayout from '../../../layouts/PageLayout.astro';
+import ProjectList from '../../../components/ProjectList.astro';
+import { pageCount } from '../../../lib/projects';
+import { SITE_DESCRIPTION, SITE_TITLE } from '../../../consts';
+
+// The first page is part of the home page.
+export function getStaticPaths() {
+	return Array.from({ length: pageCount - 1 }, (_, index) => ({
+		params: { page: String(index + 2) },
+	}));
+}
+
+const page = Number(Astro.params.page);
+---
+
+<PageLayout title={`Things I've built | ${page} | ${SITE_TITLE}`} description={SITE_DESCRIPTION}>
+	<ProjectList page={page} />
+</PageLayout>

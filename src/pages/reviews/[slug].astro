@@ -1,6 +1,7 @@
 ---
 import type { InferGetStaticPropsType } from 'astro';
 import { getImage } from 'astro:assets';
+import Pager from '../../components/Pager.astro';
 import ReviewMedia from '../../components/ReviewMedia.astro';
 import Rating from '../../components/Rating.astro';
 import PageLayout from '../../layouts/PageLayout.astro';
@@ -25,6 +26,8 @@ type Props = InferGetStaticPropsType<typeof getStaticPaths>;
 
 const { review, newer, older } = Astro.props;
 const { Content, verdict } = review;
+const photos = [review.thumbnail, ...review.pictures].filter((media) => media.type === 'image');
+const Cover = review.thumbnail.type === 'image' ? 'button' : 'div';
 
 // Social preview: the review's own thumbnail (videos fall back to the site image).
 const ogImage =
@@ -61,17 +64,24 @@ const hasVerdictDetails = verdict && (verdict.pros.length > 0 || verdict.cons.le
 		<span aria-hidden="true">←</span> All reviews
 	</a>
 
-	<header class="review__header" data-reveal>
-		<p class="eyebrow">// {review.category.toLowerCase()}</p>
-		<h1 class="review__title">{review.title}</h1>
+	<header class="review__header">
+		<p class="eyebrow" data-index="01">// {review.category.toLowerCase()}</p>
+		<h1 class="page-title">{review.title}</h1>
 		<p class="review__meta">
 			<time datetime={review.date}>{review.dateLabel}</time>
 		</p>
 	</header>
 
 	<div class="review__layout">
-		<aside class="review__aside" data-reveal>
-			<div class="review__cover">
+		<aside class="review__aside">
+			<Cover
+				class="review__cover"
+				{...(Cover === 'button' && {
+					type: 'button',
+					'data-gallery-index': 0,
+					'aria-label': `Enlarge ${review.title} cover photo`,
+				})}
+			>
 				<ReviewMedia
 					media={review.thumbnail}
 					widths={[560, 900, 1200]}
@@ -80,7 +90,7 @@ const hasVerdictDetails = verdict && (verdict.pros.length > 0 || verdict.cons.le
 					loading="eager"
 					fetchpriority="high"
 				/>
-			</div>
+			</Cover>
 
 			<section class="verdict card" aria-label="Verdict">
 				<dl class="verdict__facts">
@@ -133,7 +143,7 @@ const hasVerdictDetails = verdict && (verdict.pros.length > 0 || verdict.cons.le
 			</section>
 		</aside>
 
-		<article class="review__article" data-reveal>
+		<article class="review__article">
 			<div class:list={['prose', { 'prose--has-title': review.hasTitleHeading }]}>
 				<Content />
 			</div>
@@ -143,14 +153,14 @@ const hasVerdictDetails = verdict && (verdict.pros.length > 0 || verdict.cons.le
 					<section class="gallery" aria-label="Photos">
 						<h2 class="gallery__title">Photos</h2>
 						<ul class="gallery__grid" role="list">
-							{review.pictures.map((picture, index) => (
+							{review.pictures.map((picture) => (
 								<li>
 									{picture.type === 'image' ? (
 										<button
 											type="button"
 											class="gallery__item"
-											data-gallery-index={index}
-											aria-label={`Open photo ${index + 1} of ${review.pictures.length}`}
+											data-gallery-index={photos.indexOf(picture)}
+											aria-label={`Open photo ${photos.indexOf(picture) + 1} of ${photos.length}`}
 										>
 											<ReviewMedia media={picture} widths={[360, 640]} sizes="(max-width: 640px) 50vw, 15rem" />
 										</button>
@@ -166,40 +176,23 @@ const hasVerdictDetails = verdict && (verdict.pros.length > 0 || verdict.cons.le
 				)
 			}
 
-			<nav class="review__pager" aria-label="More reviews">
-				{
-					older ? (
-						<a class="review__pager-link card fx-lift" href={`/reviews/${older.slug}/`}>
-							<span class="review__pager-label">← Older</span>
-							<span class="review__pager-title">{older.title}</span>
-						</a>
-					) : (
-						<span />
-					)
-				}
-				{
-					newer && (
-						<a class="review__pager-link review__pager-link--newer card fx-lift" href={`/reviews/${newer.slug}/`}>
-							<span class="review__pager-label">Newer →</span>
-							<span class="review__pager-title">{newer.title}</span>
-						</a>
-					)
-				}
-			</nav>
+			<Pager
+				label="More reviews"
+				previous={older ? { href: `/reviews/${older.slug}/`, title: older.title, label: '← Older' } : undefined}
+				next={newer ? { href: `/reviews/${newer.slug}/`, title: newer.title, label: 'Newer →' } : undefined}
+			/>
 		</article>
 	</div>
 
 	{
-		review.pictures.some((p) => p.type === 'image') && (
+		photos.length > 0 && (
 			<dialog class="lightbox" data-lightbox aria-label="Photo viewer">
 				<div class="lightbox__stage">
-					{review.pictures.map((picture, index) =>
-						picture.type === 'image' ? (
-							<figure class="lightbox__slide" data-lightbox-slide={index} hidden>
-								<ReviewMedia media={picture} widths={[1000, 1600]} sizes="92vw" />
-							</figure>
-						) : null,
-					)}
+					{photos.map((photo, index) => (
+						<figure class="lightbox__slide" data-lightbox-slide hidden>
+							<ReviewMedia media={photo} widths={[1000, 1600]} sizes="100vw" alt={`${review.title}, photo ${index + 1}`} />
+						</figure>
+					))}
 				</div>
 				<button type="button" class="lightbox__btn lightbox__close" data-lightbox-close aria-label="Close">
 					✕
@@ -210,7 +203,7 @@ const hasVerdictDetails = verdict && (verdict.pros.length > 0 || verdict.cons.le
 				<button type="button" class="lightbox__btn lightbox__next" data-lightbox-next aria-label="Next photo">
 					→
 				</button>
-				<p class="lightbox__counter" data-lightbox-counter />
+				<p class="lightbox__counter" data-lightbox-counter aria-live="polite" />
 			</dialog>
 		)
 	}
@@ -222,25 +215,36 @@ const hasVerdictDetails = verdict && (verdict.pros.length > 0 || verdict.cons.le
 	if (dialog) {
 		const slides = [...dialog.querySelectorAll<HTMLElement>('[data-lightbox-slide]')];
 		const counter = dialog.querySelector<HTMLElement>('[data-lightbox-counter]')!;
+		const previous = dialog.querySelector<HTMLButtonElement>('[data-lightbox-prev]')!;
+		const next = dialog.querySelector<HTMLButtonElement>('[data-lightbox-next]')!;
+		const close = dialog.querySelector<HTMLButtonElement>('[data-lightbox-close]')!;
 		let current = 0;
 
 		const show = (position: number) => {
-			current = (position + slides.length) % slides.length;
+			if (!slides[position]) return;
+			current = position;
+			const first = current === 0;
+			const last = current === slides.length - 1;
+			// Move focus before hiding an arrow so keyboard events stay in the dialog.
+			if ((first && document.activeElement === previous) || (last && document.activeElement === next)) {
+				close.focus();
+			}
 			slides.forEach((slide, i) => (slide.hidden = i !== current));
+			previous.hidden = first;
+			next.hidden = last;
 			counter.textContent = `${current + 1} / ${slides.length}`;
 		};
 
 		document.querySelectorAll<HTMLButtonElement>('[data-gallery-index]').forEach((button) => {
 			button.addEventListener('click', () => {
-				const index = slides.findIndex((s) => s.dataset.lightboxSlide === button.dataset.galleryIndex);
-				show(Math.max(0, index));
+				show(Number(button.dataset.galleryIndex));
 				dialog.showModal();
 			});
 		});
 
-		dialog.querySelector('[data-lightbox-close]')!.addEventListener('click', () => dialog.close());
-		dialog.querySelector('[data-lightbox-prev]')!.addEventListener('click', () => show(current - 1));
-		dialog.querySelector('[data-lightbox-next]')!.addEventListener('click', () => show(current + 1));
+		close.addEventListener('click', () => dialog.close());
+		previous.addEventListener('click', () => show(current - 1));
+		next.addEventListener('click', () => show(current + 1));
 		dialog.addEventListener('keydown', (event) => {
 			if (event.key === 'ArrowLeft') show(current - 1);
 			if (event.key === 'ArrowRight') show(current + 1);
@@ -262,23 +266,17 @@ const hasVerdictDetails = verdict && (verdict.pros.length > 0 || verdict.cons.le
 		display: inline-flex;
 		gap: 0.5rem;
 		margin-bottom: 1.75rem;
-		font-family: var(--font-mono);
-		font-size: 0.85rem;
+		font-size: var(--control);
 	}
 
 	.review__header {
-		max-width: 48rem;
+		border-bottom: 1px solid var(--surface-border);
+		padding-bottom: 1.5rem;
 		margin-bottom: 2.25rem;
 	}
 
-	.review__title {
-		margin: 0;
-		font-family: var(--font-mono);
-		font-size: clamp(2rem, 4.6vw, 3.25rem);
-		font-weight: 650;
-		letter-spacing: -0.04em;
-		line-height: 1.1;
-		overflow-wrap: anywhere;
+	.review__header .page-title {
+		margin-bottom: 0.75rem;
 	}
 
 	.review__meta {
@@ -286,8 +284,7 @@ const hasVerdictDetails = verdict && (verdict.pros.length > 0 || verdict.cons.le
 		flex-wrap: wrap;
 		gap: 0.5rem;
 		margin: 0.9rem 0 0;
-		font-family: var(--font-mono);
-		font-size: 0.85rem;
+		font-size: var(--control);
 		color: var(--text-faint);
 	}
 
@@ -295,7 +292,7 @@ const hasVerdictDetails = verdict && (verdict.pros.length > 0 || verdict.cons.le
 
 	.review__layout {
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) minmax(18rem, 28rem);
+		grid-template-columns: minmax(0, 1fr) minmax(18rem, 36%);
 		gap: clamp(2rem, 5vw, 4rem);
 		align-items: start;
 	}
@@ -304,25 +301,26 @@ const hasVerdictDetails = verdict && (verdict.pros.length > 0 || verdict.cons.le
 		grid-column: 1;
 		grid-row: 1;
 		min-width: 0;
-		max-width: 44rem;
+		max-width: 46rem;
+		overflow-wrap: anywhere;
 	}
 
 	.review__aside {
 		grid-column: 2;
 		grid-row: 1;
 		position: sticky;
-		top: 5.5rem;
+		top: calc(var(--header-height) + 1.5rem);
 		display: grid;
-		gap: 1rem;
 	}
 
 	.review__cover {
+		display: block;
+		width: 100%;
+		padding: 0;
 		aspect-ratio: 4 / 3;
 		overflow: hidden;
 		border: 1px solid var(--surface-border);
-		border-radius: var(--radius);
 		background: var(--bg-raised);
-		box-shadow: 0 30px 60px -36px var(--glow);
 	}
 
 	.review__cover :global(:is(img, video)) {
@@ -335,18 +333,32 @@ const hasVerdictDetails = verdict && (verdict.pros.length > 0 || verdict.cons.le
 	/* ---------- Verdict box ---------- */
 
 	.verdict {
-		padding: 1.1rem 1.25rem;
+		padding: var(--panel-pad);
+		border-top: none;
 	}
 
 	.verdict__facts {
 		display: grid;
-		gap: 0.85rem;
 		margin: 0;
+		background: var(--inset);
+		border: 1px solid var(--surface-border);
+	}
+
+	.verdict__facts > div {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem;
+		padding: 0.75rem;
+	}
+
+	.verdict__facts > div + div {
+		border-top: 1px solid var(--surface-border);
 	}
 
 	.verdict__facts dt {
-		margin-bottom: 0.35rem;
-		font-family: var(--font-mono);
+		line-height: 1.5;
 		font-size: 0.7rem;
 		letter-spacing: 0.08em;
 		text-transform: uppercase;
@@ -354,11 +366,11 @@ const hasVerdictDetails = verdict && (verdict.pros.length > 0 || verdict.cons.le
 	}
 
 	.verdict__facts dd {
+		display: flex;
 		margin: 0;
 	}
 
 	.verdict__price {
-		font-family: var(--font-mono);
 		font-size: 1rem;
 		font-weight: 600;
 		font-variant-numeric: tabular-nums;
@@ -368,7 +380,7 @@ const hasVerdictDetails = verdict && (verdict.pros.length > 0 || verdict.cons.le
 		margin: 1rem 0 0;
 		padding-top: 1rem;
 		border-top: 1px solid var(--surface-border);
-		font-size: 0.95rem;
+		font-size: 0.875rem;
 		color: var(--text);
 	}
 
@@ -380,17 +392,16 @@ const hasVerdictDetails = verdict && (verdict.pros.length > 0 || verdict.cons.le
 
 	.verdict__list-title {
 		margin: 0 0 0.35rem;
-		font-family: var(--font-mono);
 		font-size: 0.75rem;
 		font-weight: 600;
 	}
 
 	.verdict__list-title--pro {
-		color: var(--accent);
+		color: var(--text);
 	}
 
 	.verdict__list-title--con {
-		color: #f08ba0;
+		color: var(--text-muted);
 	}
 
 	.verdict__lists ul {
@@ -406,16 +417,19 @@ const hasVerdictDetails = verdict && (verdict.pros.length > 0 || verdict.cons.le
 		margin-top: 3rem;
 	}
 
+	.prose:not(:has(> :not(h1))) + .gallery {
+		margin-top: 0;
+	}
+
 	.gallery__title {
 		margin: 0 0 1rem;
-		font-family: var(--font-mono);
 		font-size: 1.15rem;
 		font-weight: 600;
 	}
 
 	.gallery__grid {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr));
 		gap: 0.75rem;
 		margin: 0;
 		padding: 0;
@@ -429,9 +443,12 @@ const hasVerdictDetails = verdict && (verdict.pros.length > 0 || verdict.cons.le
 		padding: 0;
 		overflow: hidden;
 		border: 1px solid var(--surface-border);
-		border-radius: var(--radius-sm);
 		background: var(--bg-raised);
+	}
+
+	button[data-gallery-index] {
 		cursor: zoom-in;
+		transition: border-color var(--dur-fast);
 	}
 
 	.gallery__item :global(:is(img, video)) {
@@ -439,11 +456,29 @@ const hasVerdictDetails = verdict && (verdict.pros.length > 0 || verdict.cons.le
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
-		transition: transform 0.6s var(--ease-out);
 	}
 
-	.gallery__item:is(:hover, :focus-visible) :global(img) {
-		transform: scale(1.05);
+	button[data-gallery-index]:is(:hover, :focus-visible) {
+		border-color: var(--invert);
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		[data-gallery-index] :global(img) {
+			transition: transform var(--motion);
+		}
+
+		[data-gallery-index]:is(:hover, :focus-visible) :global(img) {
+			transform: scale(1.025);
+		}
+
+		.lightbox[open]::backdrop, .lightbox__slide:not([hidden]) {
+			animation: fade-in var(--dur-fast) ease-out;
+		}
+
+		@keyframes fade-in {
+			from { opacity: 0; }
+			to { opacity: 1; }
+		}
 	}
 
 	.lightbox {
@@ -459,7 +494,7 @@ const hasVerdictDetails = verdict && (verdict.pros.length > 0 || verdict.cons.le
 	}
 
 	.lightbox::backdrop {
-		background: rgba(5, 3, 8, 0.92);
+		background: rgb(6 6 7 / 96%);
 	}
 
 	.lightbox__stage {
@@ -478,7 +513,7 @@ const hasVerdictDetails = verdict && (verdict.pros.length > 0 || verdict.cons.le
 		margin: 0;
 	}
 
-	.lightbox__slide[hidden] {
+	.lightbox__slide[hidden], .lightbox__btn[hidden] {
 		display: none;
 	}
 
@@ -488,7 +523,6 @@ const hasVerdictDetails = verdict && (verdict.pros.length > 0 || verdict.cons.le
 		height: auto;
 		max-width: 100%;
 		max-height: calc(100dvh - 8rem);
-		border-radius: var(--radius-sm);
 	}
 
 	.lightbox__btn {
@@ -498,11 +532,16 @@ const hasVerdictDetails = verdict && (verdict.pros.length > 0 || verdict.cons.le
 		width: 2.75rem;
 		height: 2.75rem;
 		border: 1px solid var(--surface-border-hover);
-		border-radius: 999px;
-		background: rgba(13, 10, 17, 0.7);
+		background: var(--bg-raised);
 		color: var(--text);
 		font-size: 1.1rem;
 		cursor: pointer;
+		transition: background-color var(--dur-fast), color var(--dur-fast);
+	}
+
+	.lightbox__btn:is(:hover, :focus-visible) {
+		background: var(--invert);
+		color: var(--ink);
 	}
 
 	.lightbox__close {
@@ -530,43 +569,25 @@ const hasVerdictDetails = verdict && (verdict.pros.length > 0 || verdict.cons.le
 		left: 50%;
 		margin: 0;
 		translate: -50% 0;
-		font-family: var(--font-mono);
-		font-size: 0.85rem;
+		font-size: var(--control);
 		color: var(--text-muted);
 	}
 
-	/* ---------- Pager ---------- */
+	@media (max-width: 640px) {
+		.lightbox__stage {
+			padding-inline: 0;
+		}
 
-	.review__pager {
-		display: grid;
-		grid-template-columns: 1fr 1fr;
-		gap: 1rem;
-		margin-top: 3.5rem;
-		padding-top: 2rem;
-		border-top: 1px solid var(--surface-border);
-	}
+		.lightbox__prev, .lightbox__next {
+			top: auto;
+			bottom: 0.75rem;
+			translate: none;
+		}
 
-	.review__pager-link {
-		display: grid;
-		gap: 0.35rem;
-		padding: 1rem 1.15rem;
-	}
-
-	.review__pager-link--newer {
-		grid-column: 2;
-		text-align: right;
-	}
-
-	.review__pager-label {
-		font-family: var(--font-mono);
-		font-size: 0.75rem;
-		color: var(--text-faint);
-	}
-
-	.review__pager-title {
-		font-family: var(--font-mono);
-		font-size: 0.95rem;
-		font-weight: 600;
+		.lightbox__counter {
+			bottom: 2.125rem;
+			translate: -50% 50%;
+		}
 	}
 
 	/* ---------- Markdown ---------- */
@@ -581,7 +602,6 @@ const hasVerdictDetails = verdict && (verdict.pros.length > 0 || verdict.cons.le
 	.prose :global(h3),
 	.prose :global(h4) {
 		margin: 2.4rem 0 0.85rem;
-		font-family: var(--font-mono);
 		font-weight: 600;
 		letter-spacing: -0.02em;
 		line-height: 1.3;
@@ -611,9 +631,9 @@ const hasVerdictDetails = verdict && (verdict.pros.length > 0 || verdict.cons.le
 
 	.prose :global(p),
 	.prose :global(li) {
-		font-size: clamp(1rem, 1.15vw, 1.075rem);
-		line-height: 1.75;
-		color: #d6d1dc;
+		font-size: clamp(0.875rem, 1.05vw, 0.9375rem);
+		line-height: 1.85;
+		color: var(--copy);
 	}
 
 	.prose :global(p) {
@@ -641,17 +661,18 @@ const hasVerdictDetails = verdict && (verdict.pros.length > 0 || verdict.cons.le
 	}
 
 	.prose :global(li::marker) {
-		color: var(--accent);
+		color: var(--text);
 	}
 
 	.prose :global(a) {
-		color: var(--accent);
+		color: var(--text);
 		text-decoration: underline;
-		text-decoration-color: rgba(63, 209, 179, 0.4);
+		text-decoration-color: var(--text-faint);
 		text-underline-offset: 0.2em;
+		transition: text-decoration-color var(--dur-fast);
 	}
 
-	.prose :global(a:hover) {
+	.prose :global(a:is(:hover, :focus-visible)) {
 		text-decoration-color: currentColor;
 	}
 
@@ -659,7 +680,7 @@ const hasVerdictDetails = verdict && (verdict.pros.length > 0 || verdict.cons.le
 		margin: 1.8rem 0;
 		padding: 0.6rem 0 0.6rem 1.25rem;
 		border-left: 2px solid var(--accent);
-		background: linear-gradient(90deg, var(--accent-soft), transparent 70%);
+		background: var(--bg-raised);
 	}
 
 	.prose :global(blockquote p) {
@@ -669,9 +690,7 @@ const hasVerdictDetails = verdict && (verdict.pros.length > 0 || verdict.cons.le
 
 	.prose :global(code) {
 		padding: 0.15em 0.4em;
-		border-radius: 6px;
-		background: rgba(255, 255, 255, 0.08);
-		font-family: var(--font-mono);
+		background: var(--inset);
 		font-size: 0.88em;
 	}
 
@@ -680,8 +699,7 @@ const hasVerdictDetails = verdict && (verdict.pros.length > 0 || verdict.cons.le
 		padding: 1rem 1.2rem;
 		overflow-x: auto;
 		border: 1px solid var(--surface-border);
-		border-radius: var(--radius-sm);
-		font-size: 0.85rem;
+		font-size: var(--control);
 	}
 
 	.prose :global(pre code) {
@@ -694,7 +712,6 @@ const hasVerdictDetails = verdict && (verdict.pros.length > 0 || verdict.cons.le
 		max-width: 100%;
 		height: auto;
 		margin: 1.6rem 0;
-		border-radius: var(--radius-sm);
 	}
 
 	.prose :global(hr) {
@@ -716,11 +733,10 @@ const hasVerdictDetails = verdict && (verdict.pros.length > 0 || verdict.cons.le
 		padding: 0.6rem 0.8rem;
 		border-bottom: 1px solid var(--surface-border);
 		text-align: left;
-		color: #d6d1dc;
+		color: var(--copy);
 	}
 
 	.prose :global(th) {
-		font-family: var(--font-mono);
 		color: var(--text);
 	}
 
@@ -744,17 +760,7 @@ const hasVerdictDetails = verdict && (verdict.pros.length > 0 || verdict.cons.le
 
 		.review__aside {
 			position: static;
-			max-width: 32rem;
-		}
-	}
-
-	@media (max-width: 520px) {
-		.review__pager {
-			grid-template-columns: 1fr;
-		}
-
-		.review__pager-link--newer {
-			grid-column: 1;
+			width: min(100%, 32rem);
 		}
 	}
 </style>

@@ -22,9 +22,9 @@ const description = "Honest reviews of keyboards, mice, audio gear and anything 
 ---
 
 <PageLayout title={title} description={description}>
-	<header class="reviews__intro" data-reveal>
-		<p class="eyebrow">// reviews</p>
-		<h1 class="reviews__title">Gear I've actually used</h1>
+	<header class="reviews__intro">
+		<p class="eyebrow" data-index="01">// reviews</p>
+		<h1 class="page-title">Gear I've actually used</h1>
 	</header>
 
 	{
@@ -32,7 +32,7 @@ const description = "Honest reviews of keyboards, mice, audio gear and anything 
 			<p class="reviews__empty">No reviews yet. Check back soon!</p>
 		) : (
 			<>
-				<div class="reviews__toolbar" data-reveal data-reviews-toolbar>
+				<div class="reviews__toolbar" data-reviews-toolbar hidden>
 					<div class="reviews__filters" role="group" aria-label="Filter by category">
 						<button type="button" class="reviews__filter" aria-pressed="true" data-filter="all">
 							All <span class="reviews__filter-count">{reviews.length}</span>
@@ -60,13 +60,12 @@ const description = "Honest reviews of keyboards, mice, audio gear and anything 
 					{reviews.map((review, index) => (
 						<li
 							class="reviews__item"
-							data-reveal
 							data-category={review.category}
 							data-date={review.date}
 							data-rating={review.rating ?? ''}
 							data-price={priceValue(review.price)}
 						>
-							<a class="review-card fx-lift" href={`/reviews/${review.slug}/`}>
+							<a class="review-card card interactive" href={`/reviews/${review.slug}/`}>
 								<div class="review-card__media">
 									<ReviewMedia
 										media={review.thumbnail}
@@ -77,7 +76,10 @@ const description = "Honest reviews of keyboards, mice, audio gear and anything 
 									<span class="review-card__category">{review.category}</span>
 								</div>
 								<div class="review-card__body">
-									<h2 class="review-card__title">{review.title}</h2>
+									<h2 class="review-card__title">
+										{review.title}
+										<span class="action-arrow" aria-hidden="true">↗</span>
+									</h2>
 									{review.rating !== null && <Rating rating={review.rating} scale={2} />}
 									{review.excerpt && <p class="review-card__excerpt">{review.excerpt}</p>}
 									<div class="review-card__meta">
@@ -100,6 +102,7 @@ const description = "Honest reviews of keyboards, mice, audio gear and anything 
 	const status = document.querySelector<HTMLElement>('[data-reviews-status]');
 
 	if (toolbar && grid) {
+		toolbar.hidden = false;
 		const items = [...grid.querySelectorAll<HTMLElement>('.reviews__item')];
 		const filters = [...toolbar.querySelectorAll<HTMLButtonElement>('[data-filter]')];
 		const sort = toolbar.querySelector<HTMLSelectElement>('[data-sort]')!;
@@ -127,10 +130,14 @@ const description = "Honest reviews of keyboards, mice, audio gear and anything 
 				grid.append(item);
 			}
 			if (status) status.textContent = `Showing ${shown} review${shown === 1 ? '' : 's'}`;
+			if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+				grid.animate([{ opacity: 0.5 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
+			}
 		};
 
 		filters.forEach((button) =>
 			button.addEventListener('click', () => {
+				if (category === button.dataset.filter) return;
 				category = button.dataset.filter!;
 				filters.forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
 				apply();
@@ -141,181 +148,122 @@ const description = "Honest reviews of keyboards, mice, audio gear and anything 
 </script>
 
 <style>
-	/* ---------- Intro ---------- */
-
-	.reviews__intro {
-		max-width: 46rem;
-		margin-bottom: 2rem;
-	}
-
-	.reviews__title {
-		margin: 0 0 0.75rem;
-		font-family: var(--font-mono);
-		font-size: clamp(2rem, 4.6vw, 3.25rem);
-		font-weight: 650;
-		letter-spacing: -0.04em;
-		line-height: 1.1;
-	}
-
-
 	.reviews__empty {
 		color: var(--text-muted);
 	}
 
-	/* ---------- Toolbar ---------- */
-
-	.reviews__toolbar {
-		display: none;
+	.reviews__toolbar:not([hidden]) {
+		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
 		gap: 1rem;
-		margin-bottom: 1.75rem;
-		padding-bottom: 1.25rem;
-		border-bottom: 1px solid var(--surface-border);
-	}
-
-	/* The controls need JS, so they only appear when it's running. */
-	:global(html.js) .reviews__toolbar {
-		display: flex;
+		margin-bottom: 1.5rem;
+		padding-block: 1rem;
+		border-block: 1px solid var(--surface-border);
+		font-size: var(--control);
 	}
 
 	.reviews__filters {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.5rem;
+	}
+
+	.reviews__filter, .reviews__sort select {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.75rem;
+		min-height: 2.5rem;
+		padding: 0.5rem 0.875rem;
+		border: 1px solid var(--surface-border);
+		background: var(--inset);
+		color: var(--text);
+		cursor: pointer;
+		transition: color var(--dur-fast), background-color var(--dur-fast);
 	}
 
 	.reviews__filter {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.45rem;
-		padding: 0.5rem 0.85rem;
-		border: 1px solid var(--surface-border);
-		border-radius: 999px;
-		background: var(--surface);
-		font-family: var(--font-mono);
-		font-size: 0.8rem;
-		color: var(--text-muted);
-		cursor: pointer;
-		transition:
-			color var(--dur-fast) ease,
-			background-color var(--dur-fast) ease,
-			border-color var(--dur-fast) ease;
+		margin: 0 -1px -1px 0;
+		font-weight: 600;
 	}
 
-	.reviews__filter:hover {
-		color: var(--text);
-		border-color: var(--surface-border-hover);
+	.reviews__filter:is(:hover, :focus-visible), .reviews__sort select:is(:hover, :focus-visible) {
+		background: var(--surface-hover);
 	}
 
 	.reviews__filter[aria-pressed='true'] {
-		border-color: transparent;
-		background: var(--accent);
-		color: #06110e;
+		background: var(--invert);
+		color: var(--ink);
 	}
 
 	.reviews__filter-count {
-		opacity: 0.6;
-		font-variant-numeric: tabular-nums;
+		opacity: 0.7;
+		font-size: var(--label);
 	}
 
 	.reviews__sort {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.6rem;
-		font-family: var(--font-mono);
-		font-size: 0.8rem;
-		color: var(--text-faint);
+		gap: 0.75rem;
+		color: var(--text-muted);
 	}
-
-	.reviews__sort select {
-		padding: 0.5rem 0.75rem;
-		border: 1px solid var(--surface-border);
-		border-radius: var(--radius-sm);
-		background: var(--bg-raised);
-		color: var(--text);
-		font: inherit;
-		cursor: pointer;
-	}
-
-	/* ---------- Grid ---------- */
 
 	.reviews__grid {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
-		gap: clamp(1rem, 2.2vw, 1.5rem);
+		gap: 1rem;
 		margin: 0;
 		padding: 0;
 		list-style: none;
 	}
 
-	.reviews__item {
-		display: flex;
-	}
-
-	.reviews__item[hidden] {
-		display: none;
-	}
-
-	/* ---------- Card ---------- */
-
 	.review-card {
 		display: flex;
 		flex-direction: column;
-		width: 100%;
-		overflow: hidden;
-		border: 1px solid var(--surface-border);
-		border-radius: var(--radius);
-		background: var(--surface);
+		height: 100%;
 	}
 
 	.review-card__media {
 		position: relative;
 		aspect-ratio: 4 / 3;
-		overflow: hidden;
-		background: var(--bg-raised);
+		background: var(--inset);
+		border-bottom: 1px solid var(--surface-border);
 	}
 
 	.review-card__media :global(:is(img, video)) {
-		display: block;
+		position: absolute;
+		inset: 0;
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
-		transition: transform 0.8s var(--ease-out);
-	}
-
-	.review-card:is(:hover, :focus-visible) .review-card__media :global(:is(img, video)) {
-		transform: scale(1.05);
 	}
 
 	.review-card__category {
 		position: absolute;
-		top: 0.75rem;
-		left: 0.75rem;
-		padding: 0.3rem 0.6rem;
-		border-radius: 999px;
-		background: rgba(13, 10, 17, 0.75);
-		backdrop-filter: blur(6px);
-		font-family: var(--font-mono);
-		font-size: 0.7rem;
-		color: var(--text);
+		bottom: 0;
+		left: 0;
+		padding: 0.375rem 0.75rem;
+		background: var(--inset);
+		font-size: var(--label);
 	}
 
 	.review-card__body {
 		display: flex;
 		flex: 1;
 		flex-direction: column;
-		gap: 0.75rem;
-		padding: 1.1rem 1.25rem 1.25rem;
+		gap: 0.875rem;
+		padding: var(--panel-pad);
 	}
 
 	.review-card__title {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 0.75rem;
 		margin: 0;
-		font-family: var(--font-mono);
-		font-size: 1.05rem;
+		font-size: 1.0625rem;
 		font-weight: 600;
-		letter-spacing: -0.02em;
+		letter-spacing: -0.03em;
 		line-height: 1.35;
 	}
 
@@ -323,8 +271,7 @@ const description = "Honest reviews of keyboards, mice, audio gear and anything 
 		display: -webkit-box;
 		margin: 0;
 		overflow: hidden;
-		font-size: 0.9rem;
-		line-height: 1.55;
+		font-size: 0.8125rem;
 		color: var(--text-muted);
 		-webkit-box-orient: vertical;
 		-webkit-line-clamp: 3;
@@ -334,19 +281,16 @@ const description = "Honest reviews of keyboards, mice, audio gear and anything 
 	.review-card__meta {
 		display: flex;
 		flex-wrap: wrap;
-		align-items: center;
 		justify-content: space-between;
 		gap: 0.5rem 1rem;
 		margin-top: auto;
-		padding-top: 0.75rem;
+		padding-top: 0.875rem;
 		border-top: 1px solid var(--surface-border);
-		font-family: var(--font-mono);
-		font-size: 0.78rem;
-		color: var(--text-faint);
+		font-size: var(--control);
+		color: var(--text-muted);
 	}
 
 	.review-card__price {
 		color: var(--text);
-		font-variant-numeric: tabular-nums;
 	}
 </style>

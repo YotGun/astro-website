@@ -1,79 +1,62 @@
-/* ==========================================================================
-   Fonts
-   JetBrains Mono everywhere: one variable file (only the subsets a page uses get fetched).
-   ========================================================================== */
-
 @import '@fontsource-variable/jetbrains-mono/wght.css';
 
 :root {
-	/* One background system for every page: a near-black base with two soft glows. */
-	--bg: #0d0a11;
-	--bg-raised: #15111b;
-	--glow-purple: rgba(110, 52, 140, 0.42);
-	--glow-teal: rgba(30, 130, 112, 0.22);
+	/* Vide's canvas, panels, controls and ink. */
+	--bg: #121316;
+	--bg-raised: #101014;
+	--inset: #060607;
+	--surface-hover: #1f1f24;
+	--surface-border: #2c2c30;
+	--surface-border-hover: #54545a;
+	--text: #f2f1ee;
+	--text-muted: #a0a09e;
+	--text-faint: #86868a;
+	--copy: #c6c6c4;
+	--invert: #f6f6f4;
+	--invert-hover: #cecdca;
+	--ink: #0b0b0c;
+	--accent: #9333ea;
+	--danger: #e84444;
 
-	--text: #f3f1f6;
-	/* Muted text stays above 7:1 contrast on --bg. */
-	--text-muted: #b7b0c0;
-	--text-faint: #8a8394;
-
-	--accent: #3fd1b3;
-	--accent-soft: rgba(63, 209, 179, 0.14);
-	--accent-glow: rgba(63, 209, 179, 0.6);
-	--glow: rgba(150, 80, 220, 0.45);
-
-	--surface: rgba(255, 255, 255, 0.035);
-	--surface-hover: rgba(255, 255, 255, 0.06);
-	--surface-border: rgba(255, 255, 255, 0.09);
-	--surface-border-hover: rgba(255, 255, 255, 0.2);
-
-	--font-sans: var(--font-mono);
-	--font-mono: 'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', Consolas, monospace;
-
-	--radius: 16px;
-	--radius-sm: 10px;
-	--page-pad: clamp(1.25rem, 4vw, 3.5rem);
-	/* Grows with the window, but stops at a comfortable reading width on big screens. */
-	--page-max: 90rem;
-
-	--ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-	--dur-fast: 0.18s;
-	--dur-base: 0.3s;
-	--dur-slow: 0.5s;
-	--dur-reveal: 0.55s;
+	--font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+	--label: 0.6875rem;
+	--control: 0.75rem;
+	--page-pad: clamp(1rem, 5vw, 4rem);
+	--page-max: 76rem;
+	--header-height: 3.5rem;
+	--panel-pad: clamp(1rem, 1.6vw, 1.25rem);
+	--dur-fast: 150ms;
+	--motion: 220ms cubic-bezier(0.2, 0.7, 0.3, 1);
 }
 
-/* ==========================================================================
-   Base
-   ========================================================================== */
-
-*,
-*::before,
-*::after {
+*, *::before, *::after {
 	box-sizing: border-box;
+	border-radius: 0;
 }
 
 html {
 	color-scheme: dark;
-	scroll-behavior: smooth;
-	scroll-padding-top: 5rem;
+	scroll-padding-top: calc(var(--header-height) + 1.5rem);
 }
 
 body {
 	margin: 0;
 	min-height: 100dvh;
-	font-family: var(--font-sans);
-	font-size: 1rem;
-	line-height: 1.6;
-	background-color: var(--bg);
-	background-image:
-		radial-gradient(ellipse 60% 45% at 85% -5%, var(--glow-purple), transparent 70%),
-		radial-gradient(ellipse 55% 40% at 0% 45%, var(--glow-teal), transparent 70%),
-		radial-gradient(ellipse 60% 45% at 100% 100%, rgba(110, 52, 140, 0.25), transparent 70%);
-	background-attachment: fixed;
+	background: var(--bg);
 	color: var(--text);
+	font: 500 0.875rem/1.6 var(--font-mono);
+	text-transform: uppercase;
 	-webkit-font-smoothing: antialiased;
-	-moz-osx-font-smoothing: grayscale;
+}
+
+button, input, select, option, textarea, code, pre, kbd, samp {
+	font: inherit;
+	text-transform: inherit;
+}
+
+::selection {
+	background: var(--accent);
+	color: white;
 }
 
 a {
@@ -81,26 +64,13 @@ a {
 	text-decoration: none;
 }
 
-img,
-video {
+img, video {
 	max-width: 100%;
 }
 
 :focus-visible {
 	outline: 2px solid var(--accent);
-	outline-offset: 3px;
-}
-
-/* Film grain: one fixed layer over the whole page. */
-body::before {
-	content: '';
-	position: fixed;
-	inset: 0;
-	z-index: 0;
-	pointer-events: none;
-	opacity: 0.08;
-	background-image: url('/noise.svg');
-	background-size: 180px 180px;
+	outline-offset: 2px;
 }
 
 .visually-hidden {
@@ -110,21 +80,19 @@ body::before {
 	padding: 0;
 	margin: -1px;
 	overflow: hidden;
-	clip: rect(0, 0, 0, 0);
+	clip-path: inset(50%);
 	white-space: nowrap;
 	border: 0;
 }
 
 .skip-link {
 	position: fixed;
-	top: 0.75rem;
-	left: 0.75rem;
+	top: 0.5rem;
+	left: 0.5rem;
 	z-index: 100;
-	padding: 0.6rem 1rem;
-	border-radius: var(--radius-sm);
-	background: var(--accent);
-	color: #06110e;
-	font-weight: 600;
+	padding: 0.5rem 1rem;
+	background: var(--invert);
+	color: var(--ink);
 	transform: translateY(-200%);
 }
 
@@ -132,217 +100,176 @@ body::before {
 	transform: none;
 }
 
-/* ==========================================================================
-   Shared building blocks
-   ========================================================================== */
-
-/* Small mono label used above headings ("// about", "~/regan"). */
+/* Vide section headers end in a rule that fills the available space. */
 .eyebrow {
-	display: inline-block;
-	margin: 0 0 0.75rem;
-	font-family: var(--font-mono);
-	font-size: 0.8rem;
-	font-weight: 500;
-	letter-spacing: 0.02em;
-	color: var(--accent);
+	display: flex;
+	align-items: center;
+	gap: 0.625rem;
+	margin: 0 0 1rem;
+	font-size: var(--label);
+	font-weight: 600;
+	line-height: 1rem;
+	color: var(--text-muted);
+}
+
+.eyebrow[data-index]::before {
+	content: attr(data-index);
+	color: var(--text-muted);
+}
+
+.eyebrow::after {
+	content: '';
+	height: 1px;
+	flex: 1;
+	background: var(--surface-border);
 }
 
 .section {
-	position: relative;
-	z-index: 1;
 	width: min(100% - 2 * var(--page-pad), var(--page-max));
-	margin-inline: auto;
-	padding-block: clamp(3.5rem, 9vh, 6.5rem);
-	scroll-margin-top: 4.5rem;
+	margin: clamp(3rem, 6vw, 5rem) auto 0;
 }
 
-.section__title {
-	margin: 0 0 clamp(1.5rem, 3vh, 2.25rem);
-	font-family: var(--font-mono);
-	font-size: clamp(1.6rem, 3vw, 2.4rem);
+.section__title, .page-title {
+	margin: 0 0 1.5rem;
+	font-size: clamp(1.625rem, 3vw, 2.375rem);
 	font-weight: 600;
-	letter-spacing: -0.03em;
+	letter-spacing: -0.045em;
 	line-height: 1.15;
+	color: white;
+	overflow-wrap: anywhere;
+}
+
+.page-title {
+	font-size: clamp(1.875rem, 4vw, 3rem);
 }
 
 .card {
 	border: 1px solid var(--surface-border);
-	border-radius: var(--radius);
-	background: var(--surface);
-}
-
-.chip-list {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 0.45rem;
-	margin: 0;
-	padding: 0;
-	list-style: none;
+	background: var(--bg-raised);
 }
 
 .chip {
 	display: inline-flex;
 	align-items: center;
-	padding: 0.3rem 0.65rem;
-	border: 1px solid var(--surface-border);
-	border-radius: 999px;
-	background: var(--surface);
-	font-family: var(--font-mono);
-	font-size: 0.75rem;
-	line-height: 1.2;
+	padding: 0.125rem 0.5rem;
+	border: 1px solid var(--surface-border-hover);
 	color: var(--text-muted);
-	white-space: nowrap;
+	font-size: var(--label);
+	font-weight: 500;
 }
 
 .btn {
-	position: relative;
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	gap: 0.55rem;
-	padding: 0.7rem 1.2rem;
-	font-family: var(--font-mono);
-	font-size: 0.875rem;
-	font-weight: 600;
-	line-height: 1;
+	gap: 0.75rem;
+	min-height: 2.5rem;
+	padding: 0.625rem 1rem;
+	font-size: var(--control);
+	font-weight: 650;
+	line-height: 1.3;
 	color: var(--text);
-	border: 1px solid var(--surface-border-hover);
-	border-radius: var(--radius-sm);
-	background: var(--surface);
+	border: 1px solid var(--surface-border);
+	background: var(--inset);
 	cursor: pointer;
-	transition:
-		background-color var(--dur-fast) ease,
-		border-color var(--dur-fast) ease,
-		transform var(--dur-base) var(--ease-out),
-		box-shadow var(--dur-base) var(--ease-out);
+	transition: background-color var(--dur-fast), color var(--dur-fast), border-color var(--dur-fast);
+}
+
+.btn:is(:hover, :focus-visible) {
+	background: var(--surface-hover);
+	border-color: var(--surface-border-hover);
 }
 
 .btn--primary {
 	border-color: transparent;
-	background: var(--accent);
-	color: #06110e;
+	background: var(--invert);
+	color: var(--ink);
+}
+
+.btn--primary:is(:hover, :focus-visible) {
+	border-color: transparent;
+	background: var(--invert-hover);
 }
 
 .btn__arrow {
 	display: inline-block;
-	transition: transform var(--dur-base) var(--ease-out);
+	font-size: 1rem;
+	line-height: 1;
 }
 
-.btn:is(:hover, :focus-visible) .btn__arrow {
-	transform: translateX(3px);
-}
-
-@media (hover: hover) {
-	.btn:hover {
-		background-color: var(--surface-hover);
-		border-color: rgba(255, 255, 255, 0.32);
-		transform: translateY(-2px);
-		box-shadow: 0 10px 24px -14px var(--glow);
-	}
-
-	.btn--primary:hover {
-		background-color: #5ee0c5;
-		border-color: transparent;
-		box-shadow: 0 10px 28px -12px var(--accent-glow);
-	}
-}
-
-/* Text link with the accent underline sweep. */
 .link {
 	position: relative;
+	display: inline-block;
 	color: var(--text-muted);
-	transition: color var(--dur-fast) ease;
+	transition: color var(--dur-fast);
 }
 
 .link::after {
 	content: '';
 	position: absolute;
-	right: 0;
-	bottom: -0.15em;
-	left: 0;
+	inset: auto 0 0;
 	height: 1px;
-	background: var(--accent);
+	background: currentColor;
 	transform: scaleX(0);
-	transform-origin: left center;
-	transition: transform var(--dur-base) var(--ease-out);
+	transform-origin: left;
+	transition: transform var(--motion);
 }
 
 .link:is(:hover, :focus-visible) {
-	color: var(--text);
+	color: white;
 }
 
 .link:is(:hover, :focus-visible)::after {
 	transform: scaleX(1);
 }
 
-/* Hover lift for cards and media. */
-.fx-lift {
-	transition:
-		transform var(--dur-slow) var(--ease-out),
-		border-color var(--dur-base) ease,
-		box-shadow var(--dur-slow) var(--ease-out);
+.interactive {
+	transition: background-color var(--dur-fast), border-color var(--dur-fast);
 }
 
-@media (hover: hover) {
-	.fx-lift:hover {
-		transform: translateY(-4px);
-		border-color: var(--surface-border-hover);
-		box-shadow: 0 26px 46px -26px var(--glow);
-	}
-}
-
-.fx-lift:focus-visible {
-	transform: translateY(-4px);
+.interactive:is(:hover, :focus-visible) {
+	background-color: var(--surface-hover);
 	border-color: var(--surface-border-hover);
 }
 
-/* ==========================================================================
-   Entrance motion (script: components/Motion.astro)
-   Nothing is hidden unless JS added html.js. Things already on screen when the
-   page loads get .is-instant and appear almost immediately.
-   ========================================================================== */
-
-html.js [data-reveal] {
-	animation: reveal-up var(--dur-reveal) var(--ease-out) both paused;
+/* Keep the panel still while the arrow leads toward its destination. */
+.action-arrow {
+	display: inline-block;
+	flex: none;
+	line-height: 1;
 }
 
-html.js [data-reveal].is-visible {
-	animation-play-state: running;
-}
-
-html.js [data-reveal].is-instant {
-	animation-duration: 0.3s;
-}
-
-@keyframes reveal-up {
-	from {
-		opacity: 0;
-		transform: translateY(14px);
+@media (prefers-reduced-motion: no-preference) {
+	html {
+		scroll-behavior: smooth;
 	}
-	to {
-		opacity: 1;
-		transform: none;
+
+	.action-arrow, .btn__arrow {
+		transition: translate var(--motion);
+	}
+
+	a:is(:hover, :focus-visible) .action-arrow {
+		translate: 2px -2px;
+	}
+
+	.btn:is(:hover, :focus-visible) .btn__arrow {
+		translate: 3px 0;
+	}
+
+	.site-main {
+		animation: enter 220ms ease-out;
+	}
+
+	@keyframes enter {
+		from { opacity: 0.45; }
+		to { opacity: 1; }
 	}
 }
 
 @media (prefers-reduced-motion: reduce) {
-	html {
-		scroll-behavior: auto;
-	}
-
-	html.js [data-reveal] {
-		animation: none !important;
-	}
-
-	*,
-	*::before,
-	*::after {
+	*, *::before, *::after {
 		transition-duration: 0s !important;
-	}
-
-	.fx-lift:hover,
-	.fx-lift:focus-visible,
-	.btn:hover {
-		transform: none;
+		transition-delay: 0s !important;
+		animation: none !important;
 	}
 }

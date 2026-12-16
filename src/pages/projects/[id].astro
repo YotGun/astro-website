@@ -1,0 +1,120 @@
+---
+import type { InferGetStaticPropsType } from 'astro';
+import Pager from '../../components/Pager.astro';
+import ProjectVideo from '../../components/ProjectVideo.astro';
+import PageLayout from '../../layouts/PageLayout.astro';
+import { projects } from '../../data/projects';
+import { projectListUrl, projectsPerPage } from '../../lib/projects';
+import { SITE_TITLE } from '../../consts';
+
+export function getStaticPaths() {
+	return projects.map(({ id }, index) => ({ params: { id }, props: { index } }));
+}
+
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+
+const { index } = Astro.props;
+const project = projects[index];
+const { title, media } = project;
+const previous = projects[index - 1];
+const next = projects[index + 1];
+const back = projectListUrl(Math.floor(index / projectsPerPage) + 1);
+---
+
+<PageLayout
+	title={`${title} | Projects | ${SITE_TITLE}`}
+	description={project.paragraphs[0]}
+	image={media.type === 'image' ? media.src : media.poster}
+	type="article"
+>
+	<article class="project">
+		<a class="link back" href={back}>← All projects</a>
+		<p class="eyebrow" data-index={String(index + 1).padStart(2, '0')}>// projects</p>
+		<h1 class="page-title">{title}</h1>
+		<figure>
+			{
+				media.type === 'video' ? (
+					<ProjectVideo project={project} />
+				) : (
+					<img src={media.src} alt={media.alt ?? ''} width={media.width} height={media.height} />
+				)
+			}
+		</figure>
+		<div class="project__copy">
+			{project.paragraphs.map((paragraph) => <p>{paragraph}</p>)}
+		</div>
+		<div class="project__links">
+			{
+				project.github ? (
+					<a href={project.github} class="btn" target="_blank" rel="noopener noreferrer">
+						<img src="/icons/github.svg" alt="" width="16" height="16" />
+						<span>GitHub</span>
+					</a>
+				) : (
+					<span class="project__private"><span aria-hidden="true">🔒</span> Source is private</span>
+				)
+			}
+			{
+				project.links?.map((link) => (
+					<a href={link.href} class="btn" target="_blank" rel="noopener noreferrer">
+						<span>{link.label}</span>
+						<span class="btn__arrow" aria-hidden="true">→</span>
+					</a>
+				))
+			}
+		</div>
+		<Pager
+			label="More projects"
+			previous={previous && { href: `/projects/${previous.id}/`, title: previous.title, label: '← Previous' }}
+			next={next && { href: `/projects/${next.id}/`, title: next.title, label: 'Next →' }}
+		/>
+	</article>
+</PageLayout>
+
+<style>
+	.project {
+		max-width: 64rem;
+		margin-inline: auto;
+	}
+
+	.back {
+		display: inline-block;
+		font-size: var(--control);
+		margin-bottom: 2rem;
+	}
+
+	figure {
+		margin: 0 0 2rem;
+		border: 1px solid var(--surface-border-hover);
+		background: var(--inset);
+	}
+
+	figure img {
+		display: block;
+		width: 100%;
+		height: auto;
+	}
+
+	.project__copy {
+		max-width: 76ch;
+		color: var(--copy);
+		line-height: 1.85;
+	}
+
+	.project__links {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.75rem;
+		align-items: center;
+		margin-top: 1.5rem;
+	}
+
+	.project__links img {
+		filter: invert(1);
+	}
+
+	.project__private {
+		color: var(--text-muted);
+		font-size: var(--control);
+	}
+</style>

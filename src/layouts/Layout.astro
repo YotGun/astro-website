@@ -2,7 +2,6 @@
 import BaseHead from '../components/BaseHead.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
-import Motion from '../components/Motion.astro';
 
 interface Props {
 	title: string;
@@ -25,7 +24,6 @@ const { title, description, image, type, jsonLd, hideNav = false, noindex = fals
 	</head>
 	<body>
 		<a class="skip-link" href="#content">Skip to content</a>
-		<Motion />
 		<Header hideNav={hideNav} />
 		<main id="content" class="site-main">
 			<slot />
@@ -44,6 +42,6 @@ const { title, description, image, type, jsonLd, hideNav = false, noindex = fals
 		position: relative;
 		z-index: 1;
 		flex: 1;
-		padding-top: 4.25rem;
+		padding-top: var(--header-height);
 	}
 </style>
