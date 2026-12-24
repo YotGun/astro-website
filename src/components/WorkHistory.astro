@@ -24,12 +24,17 @@ const { jobs } = Astro.props;
 						<div class="timeline__main">
 							<h3 class="timeline__title">
 								{job.title}
-								{job.kind === 'Coursework' && <span class="chip timeline__kind">Coursework</span>}
 							</h3>
 							<p class="timeline__place">{job.location}</p>
 							{job.summary && <p class="timeline__summary">{job.summary}</p>}
 						</div>
-						{job.period && <span class="timeline__period">{job.period}</span>}
+						{job.kind && <span class="chip timeline__kind">{job.kind}</span>}
+						{(job.period || job.city) && (
+							<div class="timeline__meta">
+								{job.period && <div>{job.period}</div>}
+								{job.city && <div>{job.city}</div>}
+							</div>
+						)}
 					</div>
 				</li>
 			))
@@ -58,7 +63,7 @@ const { jobs } = Astro.props;
 		border-top: 1px solid var(--surface-border);
 	}
 
-	.timeline__number, .timeline__period {
+	.timeline__number, .timeline__meta {
 		color: var(--text-faint);
 		font-size: var(--control);
 		line-height: 1.5rem;
@@ -70,7 +75,7 @@ const { jobs } = Astro.props;
 			background: var(--surface-hover);
 		}
 
-		.timeline__item:hover :is(.timeline__number, .timeline__period) {
+		.timeline__item:hover :is(.timeline__number, .timeline__meta) {
 			color: var(--text);
 		}
 	}
@@ -98,6 +103,11 @@ const { jobs } = Astro.props;
 		font-weight: 600;
 		letter-spacing: -0.025em;
 		line-height: 1.5rem;
+	}
+
+	.timeline__meta {
+		margin-left: auto;
+		text-align: right;
 	}
 
 	.timeline__kind {
