@@ -76,7 +76,7 @@ This project is primarily intended as a personal website. The source code is ava
 ## Writing reviews from /admin
 
 `/admin` is a form that commits a new review folder to GitHub through the Worker in `worker/index.ts`.
-The Worker only runs for `/api/*`; every other page is served as static files.
+The Worker only runs for `/api/*` and `/videos/*` (so videos can be seeked); everything else is served as static files.
 
 One-time setup:
 

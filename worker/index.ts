@@ -1,8 +1,11 @@
 /**
  * The site's Worker. Static pages are served straight from ./dist by Cloudflare; this script only
- * runs for /api/* (see "run_worker_first" in wrangler.json), so ordinary visits never use it.
+ * runs for /api/* and /videos/* (see "run_worker_first" in wrangler.json), so other pages never use it.
  *
- * It backs the /admin page: a new review's files are committed to GitHub, and the usual build
+ * Videos go through it because Cloudflare's static files ignore Range requests, and browsers can't
+ * seek without them (the video jumps back to the start instead).
+ *
+ * It also backs the /admin page: a new review's files are committed to GitHub, and the usual build
  * then publishes them. Files pass through unchanged (no resizing or re-encoding here, to stay
  * well inside the free plan's CPU limit). Videos are shrunk afterwards by the
  * "Compress videos" GitHub Action, and images by the Astro build.
@@ -36,6 +39,7 @@ export default {
 	async fetch(request: Request, env: Env): Promise<Response> {
 		const url = new URL(request.url);
 
+		if (url.pathname.startsWith('/videos/')) return serveVideo(request, env);
 		if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
 		if (!url.pathname.startsWith('/api/admin/')) return json({ error: 'Not found' }, 404);
 
@@ -61,6 +65,38 @@ export default {
 		}
 	},
 };
+
+/* ---------- Videos ---------- */
+
+/** Serves a static file, answering single "Range: bytes=..." requests with just that part. */
+async function serveVideo(request: Request, env: Env): Promise<Response> {
+	const response = await env.ASSETS.fetch(request);
+	if (response.status !== 200) return response;
+
+	const headers = new Headers(response.headers);
+	headers.set('accept-ranges', 'bytes');
+
+	const [, from, to] = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get('range') ?? '') ?? [];
+	const ifRange = request.headers.get('if-range');
+	const valid = from ? !to || Number(to) >= Number(from) : Boolean(to);
+	if (request.method !== 'GET' || !valid || (ifRange && ifRange !== headers.get('etag'))) {
+		return new Response(response.body, { headers });
+	}
+
+	// Read in full because the static file response doesn't say how big it is (25 MB at most).
+	const file = await response.arrayBuffer();
+	const size = file.byteLength;
+	// "bytes=-500" means the last 500 bytes.
+	const start = from ? Number(from) : Math.max(0, size - Number(to));
+	const end = from && to ? Math.min(Number(to) + 1, size) : size;
+	if (start >= size) {
+		headers.set('content-range', `bytes */${size}`);
+		return new Response(null, { status: 416, headers });
+	}
+
+	headers.set('content-range', `bytes ${start}-${end - 1}/${size}`);
+	return new Response(new Uint8Array(file, start, end - start), { status: 206, headers });
+}
 
 /* ---------- Routes ---------- */
 

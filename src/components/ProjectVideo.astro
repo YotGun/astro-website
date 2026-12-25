@@ -24,8 +24,8 @@ const { title, media } = Astro.props.project;
 	<div class="controls" hidden>
 		<button type="button" data-play aria-label="Play">
 			<svg viewBox="0 0 16 16" aria-hidden="true">
-				<path class="play" d="M3 1L15 8L3 15Z" />
-				<path class="pause" d="M3 2H6V14H3ZM10 2H13V14H10Z" />
+				<path class="play" d="M2 1.5L14 8L2 14.5Z" />
+				<path class="pause" d="M2 2H6V14H2ZM10 2H14V14H10Z" />
 			</svg>
 		</button>
 		<span class="elapsed">00:00</span>
@@ -33,14 +33,14 @@ const { title, media } = Astro.props.project;
 		<span class="duration">00:00</span>
 		<button type="button" data-sound aria-label="Unmute">
 			<svg viewBox="0 0 16 16" aria-hidden="true">
-				<path d="M1 6H4L8 2V14L4 10H1Z" />
-				<path class="muted" d="M10 6L15 11M15 6L10 11" fill="none" stroke="currentColor" stroke-width="1.5" />
-				<path class="audible" d="M10 5Q13 8 10 11M12 2Q18 8 12 14" fill="none" stroke="currentColor" stroke-width="1.5" />
+				<path d="M2 6H4.5L8 2.5V13.5L4.5 10H2Z" />
+				<path class="muted" d="M9.75 6L13.5 10M13.5 6L9.75 10" fill="none" stroke="currentColor" stroke-width="1.5" />
+				<path class="audible" d="M9.75 5.5Q11.75 8 9.75 10.5M11.5 3Q15 8 11.5 13" fill="none" stroke="currentColor" stroke-width="1.5" />
 			</svg>
 		</button>
 		<button type="button" data-fullscreen aria-label="Enter fullscreen">
 			<svg viewBox="0 0 16 16" aria-hidden="true">
-				<path d="M2 6V2H6M10 2H14V6M14 10V14H10M6 14H2V10" fill="none" stroke="currentColor" stroke-width="1.5" />
+				<path d="M2.75 6V2.75H6M10 2.75H13.25V6M13.25 10V13.25H10M6 13.25H2.75V10" fill="none" stroke="currentColor" stroke-width="1.5" />
 			</svg>
 		</button>
 	</div>
@@ -126,18 +126,22 @@ const { title, media } = Astro.props.project;
 	.controls:not([hidden]) {
 		display: flex;
 		align-items: center;
-		gap: clamp(0.25rem, 1vw, 0.75rem);
-		padding: 0.25rem;
+		/* Icons are inset 0.5rem in their buttons, so every visible gap comes out at 1rem. */
+		padding: 0.25rem 0.5rem;
 		border-top: 1px solid var(--surface-border);
 		background: var(--bg-raised);
 		font-size: var(--label);
+		line-height: 1;
+		font-variant-numeric: tabular-nums;
 	}
 
 	button {
 		display: grid;
 		place-items: center;
-		width: 2.5rem;
+		flex: none;
+		width: 2rem;
 		height: 2.5rem;
+		padding: 0;
 		border: 0;
 		background: transparent;
 		color: var(--text);
@@ -164,7 +168,12 @@ const { title, media } = Astro.props.project;
 		display: none;
 	}
 
+	.elapsed {
+		margin-left: 0.5rem;
+	}
+
 	.duration {
+		margin-right: 0.5rem;
 		color: var(--text-muted);
 	}
 
@@ -173,7 +182,7 @@ const { title, media } = Astro.props.project;
 		flex: 1;
 		min-width: 0;
 		height: 2rem;
-		margin: 0;
+		margin: 0 1rem;
 		background: linear-gradient(to right, var(--invert) var(--played), var(--surface-border-hover) 0)
 			center / 100% 2px no-repeat;
 		cursor: pointer;
